@@ -1,7 +1,8 @@
 #!/bin/bash
+cd "$(dirname -- "$0")/.." || exit 1
 
 # Быстрый запуск PiStreamTerminal
-# Использование: ./quick_run.sh
+# Использование: scripts/quick_run.sh
 
 echo "⚡ Быстрый запуск PiStreamTerminal"
 echo "================================="
