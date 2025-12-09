@@ -1,0 +1,17 @@
+TERMS OF USE AND DISCLAIMER
+
+PiStreamTerminal is free software by Denis Gutsuliak. It is distributed under the GNU GPL version 3. These terms do not restrict the rights that the license gives you.
+
+1. No warranty. The program is provided "as is", without warranty of any kind, express or implied. The author does not promise that it suits your purpose, runs without errors or interruptions, or always gives correct results.
+
+2. Checking results. If money, safety, studies or scientific work depend on a result, check it by independent means.
+
+3. Load on your computer. Large computations can occupy the processor, memory and disk space for a long time. You choose the number of digits. Save important data before starting a large computation.
+
+4. Liability. To the extent permitted by law, the author and other contributors are not liable for damage connected with using the program or being unable to use it, including loss of data, incorrect results and financial losses.
+
+5. Network. Computations run on your computer. The program contacts GitHub only when you check for an update or download one; GitHub then sees your IP address, as it does when you open its website.
+
+6. Your rights. These terms do not remove rights or liability that cannot be excluded or limited by law.
+
+The full disclaimer of warranty and limitation of liability are in sections 15 and 16 of the GNU GPL version 3.

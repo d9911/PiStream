@@ -12,7 +12,8 @@
   "signing_variable": "PISTREAM_SIGNING_IDENTITY",
   "resources": [
     "assets",
-    "docs/INSTALLERS.md"
+    "docs/INSTALLERS.md",
+    "packaging/terms"
   ],
   "cli_binaries": [
     "pistream-cli"

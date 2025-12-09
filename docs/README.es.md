@@ -6,7 +6,7 @@
 
 [![Check](https://github.com/d9911/PiStream/actions/workflows/check.yml/badge.svg)](https://github.com/d9911/PiStream/actions/workflows/check.yml)
 [![Windows](https://github.com/d9911/PiStream/actions/workflows/windows.yml/badge.svg)](https://github.com/d9911/PiStream/actions/workflows/windows.yml)
-![version: 0.2.0](https://img.shields.io/badge/version-0.2.0-E00B41)
+![version: 0.3.0](https://img.shields.io/badge/version-0.3.0-E00B41)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL_v3-A42E2B?logo=gplv3&logoColor=white)](../LICENSE)
 ![Last commit](https://img.shields.io/github/last-commit/d9911/PiStream?color=FF385C)
 
@@ -39,7 +39,25 @@
 
 ![100.000 decimales con el tema claro, luego un millón con otro algoritmo y el tema oscuro, luego el historial](demo.gif)
 
-## Inicio con un solo archivo
+## Instalación
+
+Descarga el instalador de tu sistema desde la [última versión](https://github.com/d9911/PiStream/releases/latest):
+
+| Sistema | Archivo |
+| --- | --- |
+| macOS 11+, Apple silicon | `PiStreamTerminal-…-macos-arm64.dmg` |
+| macOS 11+, Intel | `PiStreamTerminal-…-macos-x86_64.dmg` |
+| Windows x64 | `PiStreamTerminal-…-windows-x86_64-setup.exe` |
+| Ubuntu 22.04 y posteriores | `pistreamterminal_…_amd64.deb` o `…_arm64.deb` |
+| Otro Linux | `PiStreamTerminal-…-linux-….tar.gz` |
+
+Antes del primer cálculo el programa pide aceptar las [condiciones y la exención de responsabilidad](../packaging/terms/es.txt); en Windows lo pide el instalador.
+
+Los instaladores no tienen firma de pago, así que el sistema avisa de un desarrollador desconocido. En macOS permite el programa en **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**. Puedes comprobar el archivo con `SHA256SUMS`.
+
+**Actualización:** pulsa **Проверить обновления** (Buscar actualizaciones) en el programa. Encuentra la versión nueva en GitHub, descarga el instalador, comprueba su SHA-256 y lo abre; en Linux muestra el comando que debes ejecutar. Sin esa pulsación el programa no se conecta a internet.
+
+## Ejecutar desde el código fuente
 
 Descarga el proyecto y abre el archivo de tu sistema. Abre el programa y, si no hay una versión compilada, primero la compila.
 
@@ -87,6 +105,10 @@ Si macOS bloquea un archivo de un ZIP descargado, permítelo en **Ajustes del Si
 | --- | --- |
 | ![Un millón de decimales, listo](screenshots/million.png) | ![Historial de la sesión](screenshots/history.png) |
 
+| Condiciones antes del primer inicio | Hay una versión nueva |
+| --- | --- |
+| ![Condiciones antes del primer inicio](screenshots/terms.png) | ![Hay una versión nueva](screenshots/update.png) |
+
 ## Las matemáticas
 
 **La serie de Chudnovsky** añade unos 14 decimales con cada término. *Binary splitting* calcula la misma suma como un árbol de números enteros; la versión directa suma los términos uno a uno.
@@ -125,6 +147,10 @@ Mediana de tres ejecuciones del 23 de diciembre de 2026: una máquina en la nube
 En Windows usa `./package.ps1 dev`, `cli`, `check` o `build`. Instaladores, requisitos y qué se ha probado: [INSTALLERS.md](INSTALLERS.md) (en ruso). La versión de consola también tiene Ultra Scale, un modo que escribe los decimales en un archivo mientras calcula.
 
 Las pruebas comparan los cuatro algoritmos con la constante π de la biblioteca MPFR con 1, 5, 10, 50, 100 y 1.000 decimales.
+
+### Publicar una versión
+
+`make release VERSION=0.4.0` escribe la versión en todos los archivos y muestra los comandos de Git. Después de enviar la etiqueta `v0.4.0`, GitHub compila los instaladores para todos los sistemas, los prueba y publica la versión; los programas ya instalados ven entonces la actualización. Para ensayar sin publicar, inicia **Release** a mano en la pestaña Actions.
 
 ## Estructura
 
