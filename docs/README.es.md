@@ -1,115 +1,120 @@
+<div align="center">
+
+<img src="../app/assets/icons/pistream-512.png" width="120" alt="">
+
 # PiStreamTerminal
 
-<img src="../assets/icons/pistream-512.png" alt="PiStreamTerminal" width="112">
+🌐 [English](../README.md) · [Русский](README.ru.md) · **Español**
 
-[English](../README.md) · [Русский](README.ru.md) · [Español](README.es.md)
+<img alt="Rust 1.94+" src="https://img.shields.io/badge/Rust%201.94%2B-000000?style=for-the-badge&amp;logo=rust&amp;logoColor=white"> <img alt="egui" src="https://img.shields.io/badge/egui-E00B41?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyA0aDE4djE2SDN6TTMgOWgxOE02IDYuNTAwaC4xMDAiLz48L3N2Zz4%3D&amp;logoColor=white"> <img alt="OpenGL" src="https://img.shields.io/badge/OpenGL-5586A4?style=for-the-badge&amp;logo=opengl&amp;logoColor=white"> <img alt="GMP" src="https://img.shields.io/badge/GMP-A42E2B?style=for-the-badge&amp;logo=gnu&amp;logoColor=white"> <img alt="MPFR" src="https://img.shields.io/badge/MPFR-7A2E8F?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA4bDQtM3YxNE0xMyAxOXYtOU0xMyAxM2MwLTQgNy00IDcgMHY2Ii8%2BPC9zdmc%2B&amp;logoColor=white"> <img alt="Tokio" src="https://img.shields.io/badge/Tokio-2B5B84?style=for-the-badge&amp;logo=tokio&amp;logoColor=white"> <img alt="Criterion" src="https://img.shields.io/badge/Criterion-3C6E71?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSAyMHYtNU0xMCAyMFYxMU0xNSAyMFY4TTIwIDIwVjQiLz48L3N2Zz4%3D&amp;logoColor=white"> <img alt="Clippy" src="https://img.shields.io/badge/Clippy-B7410E?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAxMmw1IDVMMjAgNiIvPjwvc3ZnPg%3D%3D&amp;logoColor=white"> <img alt="ureq + rustls" src="https://img.shields.io/badge/ureq%20%2B%20rustls-0B6B3F?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48Y2lyY2xlIGN4PSI4IiBjeT0iMTUiIHI9IjQiLz48cGF0aCBkPSJNMTEgMTJsOS05TTE2IDdsMyAzIi8%2BPC9zdmc%2B&amp;logoColor=white"> <img alt="SHA-256" src="https://img.shields.io/badge/SHA--256-4B5563?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgM2w4IDN2NmMwIDUtNCA4LTggOS00LTEtOC00LTgtOVY2ek04LjUwMCAxMmwyLjUwMCAyLjUwMCA0LjUwMC01Ii8%2BPC9zdmc%2B&amp;logoColor=white"> <img alt="Python 3.11+" src="https://img.shields.io/badge/Python%203.11%2B-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white"> <img alt="Inno Setup" src="https://img.shields.io/badge/Inno%20Setup-264B99?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgM2w4IDR2MTBsLTggNC04LTRWN3pNNCA3bDggNCA4LTRNMTIgMTF2MTAiLz48L3N2Zz4%3D&amp;logoColor=white"> <img alt="MinGW-w64" src="https://img.shields.io/badge/MinGW--w64-4C6B8A?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTIgMmg5LjV2OS41SDJ6TTEyLjUgMkgyMnY5LjVoLTkuNXpNMiAxMi41aDkuNVYyMkgyek0xMi41IDEyLjVIMjJWMjJoLTkuNXoiLz48L3N2Zz4%3D&amp;logoColor=white"> <img alt="AppImage" src="https://img.shields.io/badge/AppImage-2A6E9E?style=for-the-badge&amp;logo=linux&amp;logoColor=white"> <img alt="SquashFS" src="https://img.shields.io/badge/SquashFS-55685C?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgM2w4IDR2MTBsLTggNC04LTRWN3pNNCA3bDggNCA4LTRNMTIgMTF2MTAiLz48L3N2Zz4%3D&amp;logoColor=white"> <img alt="GNU Make" src="https://img.shields.io/badge/GNU%20Make-A42E2B?style=for-the-badge&amp;logo=gnu&amp;logoColor=white"> <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-1F6FD1?style=for-the-badge&amp;logo=githubactions&amp;logoColor=white"> <img alt="Mermaid" src="https://img.shields.io/badge/Mermaid-C2255C?style=for-the-badge&amp;logo=mermaid&amp;logoColor=white"> <img alt="LaTeX" src="https://img.shields.io/badge/LaTeX-008080?style=for-the-badge&amp;logo=latex&amp;logoColor=white"> <img alt="Markdown" src="https://img.shields.io/badge/Markdown-000000?style=for-the-badge&amp;logo=markdown&amp;logoColor=white">
 
-[![Check](https://github.com/d9911/PiStream/actions/workflows/check.yml/badge.svg)](https://github.com/d9911/PiStream/actions/workflows/check.yml)
-[![Windows](https://github.com/d9911/PiStream/actions/workflows/windows.yml/badge.svg)](https://github.com/d9911/PiStream/actions/workflows/windows.yml)
-![version: 0.3.0](https://img.shields.io/badge/version-0.3.0-E00B41)
-[![License: GPL v3](https://img.shields.io/badge/license-GPL_v3-A42E2B?logo=gplv3&logoColor=white)](../LICENSE)
-![Last commit](https://img.shields.io/github/last-commit/d9911/PiStream?color=FF385C)
+<img alt="De 1 a 1.000.000 decimales" src="https://img.shields.io/badge/De%201%20a%201.000.000%20decimales-E00B41?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA4bDQtM3YxNE0xMyAxOXYtOU0xMyAxM2MwLTQgNy00IDcgMHY2Ii8%2BPC9zdmc%2B&amp;logoColor=white"> <img alt="4 algoritmos" src="https://img.shields.io/badge/4%20algoritmos-8E2DE2?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA3YzEtMiAyLTIgNC0yaDEyTTkgNWMwIDYtMSAxMS00IDE0TTE1IDV2MTFjMCAyIDEgMyA0IDIiLz48L3N2Zz4%3D&amp;logoColor=white"> <img alt="Chudnovsky" src="https://img.shields.io/badge/Chudnovsky-8E2DE2?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgNHY0TTEyIDhMNiAxNE0xMiA4bDYgNk02IDE0bC0zIDZNNiAxNGwzIDZNMTggMTRsLTMgNk0xOCAxNGwzIDYiLz48L3N2Zz4%3D&amp;logoColor=white"> <img alt="Gauss–Legendre" src="https://img.shields.io/badge/Gauss%E2%80%93Legendre-5F2EEA?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjAgMTJhOCA4IDAgMSAxLTMtNk0xNyAydjRoLTQiLz48L3N2Zz4%3D&amp;logoColor=white"> <img alt="Machin, 1706" src="https://img.shields.io/badge/Machin%2C%201706-B8860B?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAyMEwyMCA2TTQgMjBoMTdNMTEgMjBjMC0zLTEtNC0yLTUiLz48L3N2Zz4%3D&amp;logoColor=white"> <img alt="Comparado con MPFR" src="https://img.shields.io/badge/Comparado%20con%20MPFR-0B7A75?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAxMmw1IDVMMjAgNiIvPjwvc3ZnPg%3D%3D&amp;logoColor=white"> <img alt="Claro y oscuro" src="https://img.shields.io/badge/Claro%20y%20oscuro-444B5A?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSI4Ii8%2BPHBhdGggZD0iTTEyIDR2MTZNMTUgNnYxMk0xOCA4djgiLz48L3N2Zz4%3D&amp;logoColor=white"> <img alt="Funciona sin internet" src="https://img.shields.io/badge/Funciona%20sin%20internet-2E8B57?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyA5YzUtNSAxMy01IDE4IDBNNyAxM2MzLTMgNy0zIDEwIDBNMTIgMThoLjEwME00IDIwTDIwIDQiLz48L3N2Zz4%3D&amp;logoColor=white"> <img alt="Sin telemetría" src="https://img.shields.io/badge/Sin%20telemetr%C3%ADa-2E8B57?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAxMmM0LTggMTQtOCAxOCAwLTQgOC0xNCA4LTE4IDB6TTQgMjBMMjAgNCIvPjwvc3ZnPg%3D%3D&amp;logoColor=white">
 
-![macOS: 11+](https://img.shields.io/badge/macOS-11%2B-000000?logo=apple&logoColor=white)
-![Windows: x64](https://img.shields.io/badge/Windows-x64-0078D4)
-![Linux: X11 | Wayland](https://img.shields.io/badge/Linux-X11_%7C_Wayland-FCC624?logo=linux&logoColor=black)
+**¿Cuántos decimales de π necesitas?** Elige cualquier cantidad entre uno y un millón: PiStreamTerminal los calcula en su propia ventana, en tu ordenador y sin internet. 🥧
 
-![Rust: 1.94+](https://img.shields.io/badge/Rust-1.94%2B-B7410E?logo=rust&logoColor=white)
-![GUI: egui | eframe 0.35](https://img.shields.io/badge/GUI-egui_%7C_eframe_0.35-E00B41)
-![OpenGL: glow](https://img.shields.io/badge/OpenGL-glow-5586A4?logo=opengl&logoColor=white)
-![GMP | MPFR: rug 1.30](https://img.shields.io/badge/GMP_%7C_MPFR-rug_1.30-A42E2B?logo=gnu&logoColor=white)
-![Tokio: 1.54](https://img.shields.io/badge/Tokio-1.54-2B5B84?logo=tokio&logoColor=white)
-![architecture: hexagonal](https://img.shields.io/badge/architecture-hexagonal-3C6E71)
+<a href="https://github.com/d9911/PiStream/releases/latest"><img alt="Windows 10/11" src="https://img.shields.io/badge/Windows%2010%2F11-0078D4?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTIgMmg5LjV2OS41SDJ6TTEyLjUgMkgyMnY5LjVoLTkuNXpNMiAxMi41aDkuNVYyMkgyek0xMi41IDEyLjVIMjJWMjJoLTkuNXoiLz48L3N2Zz4%3D&amp;logoColor=white"></a> <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="macOS 11+" src="https://img.shields.io/badge/macOS%2011%2B-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white"></a> <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="Ubuntu" src="https://img.shields.io/badge/Ubuntu-E95420?style=for-the-badge&amp;logo=ubuntu&amp;logoColor=white"></a> <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="Debian" src="https://img.shields.io/badge/Debian-A81D33?style=for-the-badge&amp;logo=debian&amp;logoColor=white"></a> <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="Fedora" src="https://img.shields.io/badge/Fedora-51A2DA?style=for-the-badge&amp;logo=fedora&amp;logoColor=white"></a> <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="Arch Linux" src="https://img.shields.io/badge/Arch%20Linux-1793D1?style=for-the-badge&amp;logo=archlinux&amp;logoColor=white"></a> <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="AppImage" src="https://img.shields.io/badge/AppImage-2A6E9E?style=for-the-badge&amp;logo=linux&amp;logoColor=white"></a>
 
-![π: 3.14159265358979…](https://img.shields.io/badge/%CF%80-3.14159265358979%E2%80%A6-FF385C)
-![digits: 1 to 1,000,000](https://img.shields.io/badge/digits-1_to_1%2C000%2C000-E00B41)
-![algorithms: 4](https://img.shields.io/badge/algorithms-4-FF385C)
-![Chudnovsky: binary splitting](https://img.shields.io/badge/Chudnovsky-binary_splitting-8E2DE2?logo=latex&logoColor=white)
-![Gauss–Legendre: AGM](https://img.shields.io/badge/Gauss%E2%80%93Legendre-AGM-5F2EEA?logo=latex&logoColor=white)
-![Machin: 1706](https://img.shields.io/badge/Machin-1706-B8860B?logo=latex&logoColor=white)
+<a href="https://github.com/d9911/PiStream/releases/latest"><b>Descargar</b></a> · <a href="CHANGELOG.md">Historial de versiones</a> · <a href="https://github.com/d9911/PiStream/issues">Comentarios</a> · <a href="https://d9911.org/">Web del autor</a>
 
-![precision: arbitrary](https://img.shields.io/badge/precision-arbitrary-0B7A75)
-![checked against: MPFR](https://img.shields.io/badge/checked_against-MPFR-0B7A75)
-![Clippy: deny warnings](https://img.shields.io/badge/Clippy-deny_warnings-B7410E?logo=rust&logoColor=white)
-![themes: light | dark](https://img.shields.io/badge/themes-light_%7C_dark-444B5A)
-![works: offline](https://img.shields.io/badge/works-offline-2E8B57)
-![telemetry: none](https://img.shields.io/badge/telemetry-none-2E8B57)
+[![Release](https://img.shields.io/github/v/release/d9911/PiStream?label=release&color=e00b41)](https://github.com/d9911/PiStream/releases/latest) [![Downloads](https://img.shields.io/github/downloads/d9911/PiStream/total?color=ff385c)](https://github.com/d9911/PiStream/releases) [![Check](https://github.com/d9911/PiStream/actions/workflows/check.yml/badge.svg)](https://github.com/d9911/PiStream/actions/workflows/check.yml) [![Release build](https://github.com/d9911/PiStream/actions/workflows/release.yml/badge.svg)](https://github.com/d9911/PiStream/actions/workflows/release.yml) [![Last commit](https://img.shields.io/github/last-commit/d9911/PiStream?color=8e2de2)](https://github.com/d9911/PiStream/commits) [![Stars](https://img.shields.io/github/stars/d9911/PiStream?style=flat&color=f4b740)](https://github.com/d9911/PiStream/stargazers)
+![version: 0.3.1](https://img.shields.io/badge/version-0.3.1-E00B41)
 
-**¿Cuántos decimales de π necesitas?** Elige cualquier cantidad entre uno y un millón: PiStreamTerminal los calcula en su propia ventana, en tu ordenador y sin internet.
+<img src="demo.gif" width="900" alt="100.000 decimales con el tema claro, luego un millón con otro algoritmo y el tema oscuro, luego el historial">
 
-![100.000 decimales con el tema claro, luego un millón con otro algoritmo y el tema oscuro, luego el historial](demo.gif)
+</div>
 
-## Instalación
+## ✨ Qué sabe hacer
 
-Descarga el instalador de tu sistema desde la [última versión](https://github.com/d9911/PiStream/releases/latest):
+<table>
+<tr>
+<td width="33%" valign="top"><h3>🔢 Hasta un millón</h3>cualquier cantidad de decimales de 1 a 1.000.000; el último se redondea</td>
+<td width="33%" valign="top"><h3>🧮 Cuatro algoritmos</h3>calcula el mismo número de cuatro maneras y compara el tiempo</td>
+<td width="33%" valign="top"><h3>🪟 La ventana no se bloquea</h3>el cálculo va en su propio hilo y se detiene con un botón o con <kbd>Esc</kbd></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><h3>📋 Copiar o guardar</h3>el número completo va al portapapeles o a un archivo <code>.txt</code>; la ventana muestra los primeros 2.000 decimales</td>
+<td width="33%" valign="top"><h3>🕘 Historial</h3>los últimos 12 resultados se conservan hasta que cierras el programa</td>
+<td width="33%" valign="top"><h3>🌗 Dos temas</h3>claro y oscuro</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><h3>⌨️ Con el teclado</h3><kbd>Cmd</kbd> <kbd>Enter</kbd> o <kbd>Ctrl</kbd> <kbd>Enter</kbd> inicia el cálculo</td>
+<td width="33%" valign="top"><h3>🔄 Busca actualizaciones</h3>solo cuando pulsas el botón; antes de abrir el archivo se compara su suma de control</td>
+<td width="33%" valign="top"><h3>🖥️ Versión de consola</h3>viene en el mismo paquete; su modo Ultra Scale escribe los decimales en un archivo mientras calcula</td>
+</tr>
+</table>
 
-| Sistema | Archivo |
-| --- | --- |
-| macOS 11+, Apple silicon | `PiStreamTerminal-…-macos-arm64.dmg` |
-| macOS 11+, Intel | `PiStreamTerminal-…-macos-x86_64.dmg` |
-| Windows x64 | `PiStreamTerminal-…-windows-x86_64-setup.exe` |
-| Ubuntu 22.04 y posteriores | `pistreamterminal_…_amd64.deb` o `…_arm64.deb` |
-| Otro Linux | `PiStreamTerminal-…-linux-….tar.gz` |
+Por ahora la interfaz está en ruso.
 
-Antes del primer cálculo el programa pide aceptar las [condiciones y la exención de responsabilidad](../packaging/terms/es.txt); en Windows lo pide el instalador.
+## 📸 Capturas
 
-Los instaladores no tienen firma de pago, así que el sistema avisa de un desarrollador desconocido. En macOS permite el programa en **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**. Puedes comprobar el archivo con `SHA256SUMS`.
+<table>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/light.png" alt="Tema claro"><br><b>☀️ Tema claro</b></td>
+<td width="50%" valign="top"><img src="screenshots/dark.png" alt="Tema oscuro"><br><b>🌙 Tema oscuro</b></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/algorithms.png" alt="Cuatro algoritmos"><br><b>🧮 Cuatro algoritmos</b></td>
+<td width="50%" valign="top"><img src="screenshots/running.png" alt="Un millón de decimales en camino"><br><b>⏳ Un millón de decimales en camino</b></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/million.png" alt="Un millón de decimales, listo"><br><b>🏁 Un millón de decimales, listo</b></td>
+<td width="50%" valign="top"><img src="screenshots/history.png" alt="Historial de la sesión"><br><b>🕘 Historial de la sesión</b></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/terms.png" alt="Condiciones antes del primer inicio"><br><b>📜 Condiciones antes del primer inicio</b></td>
+<td width="50%" valign="top"><img src="screenshots/update.png" alt="Hay una versión nueva"><br><b>🔄 Hay una versión nueva</b></td>
+</tr>
+</table>
 
-**Actualización:** pulsa **Проверить обновления** (Buscar actualizaciones) en el programa. Encuentra la versión nueva en GitHub, descarga el instalador, comprueba su SHA-256 y lo abre; en Linux muestra el comando que debes ejecutar. Sin esa pulsación el programa no se conecta a internet.
+## 📦 Instalación
 
-## Ejecutar desde el código fuente
+Descarga el archivo de tu sistema desde la [última versión](https://github.com/d9911/PiStream/releases/latest). GitHub los compila todos a partir de este código.
 
-Descarga el proyecto y abre el archivo de tu sistema. Abre el programa y, si no hay una versión compilada, primero la compila.
-
-| Sistema | Archivo | Cómo abrirlo |
+| Sistema | Archivo | Cómo instalarlo |
 | --- | --- | --- |
-| macOS | [`PiStream-macOS.command`](../PiStream-macOS.command) | doble clic |
-| Windows | [`PiStream-Windows.bat`](../PiStream-Windows.bat) | doble clic |
-| Linux | [`PiStream-Linux.sh`](../PiStream-Linux.sh) | `./PiStream-Linux.sh` en un terminal o **Ejecutar como programa** en el gestor de archivos |
+| <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows%2010%2F11-0078D4?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTIgMmg5LjV2OS41SDJ6TTEyLjUgMkgyMnY5LjVoLTkuNXpNMiAxMi41aDkuNVYyMkgyek0xMi41IDEyLjVIMjJWMjJoLTkuNXoiLz48L3N2Zz4%3D&amp;logoColor=white"> | <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="SETUP" src="https://img.shields.io/badge/SETUP-0078D4?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTIgMmg5LjV2OS41SDJ6TTEyLjUgMkgyMnY5LjVoLTkuNXpNMiAxMi41aDkuNVYyMkgyek0xMi41IDEyLjVIMjJWMjJoLTkuNXoiLz48L3N2Zz4%3D&amp;logoColor=white"></a><br>`PiStreamTerminal-…-windows-x86_64-setup.exe` | ejecútalo; no hacen falta permisos de administrador |
+| <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows%2010%2F11-0078D4?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTIgMmg5LjV2OS41SDJ6TTEyLjUgMkgyMnY5LjVoLTkuNXpNMiAxMi41aDkuNVYyMkgyek0xMi41IDEyLjVIMjJWMjJoLTkuNXoiLz48L3N2Zz4%3D&amp;logoColor=white"> | <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="EXE" src="https://img.shields.io/badge/EXE-0078D4?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTIgMmg5LjV2OS41SDJ6TTEyLjUgMkgyMnY5LjVoLTkuNXpNMiAxMi41aDkuNVYyMkgyek0xMi41IDEyLjVIMjJWMjJoLTkuNXoiLz48L3N2Zz4%3D&amp;logoColor=white"></a> <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="ZIP" src="https://img.shields.io/badge/ZIP-55685C?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgM2w4IDR2MTBsLTggNC04LTRWN3pNNCA3bDggNCA4LTRNMTIgMTF2MTAiLz48L3N2Zz4%3D&amp;logoColor=white"></a><br>`PiStreamTerminal-…-windows-x86_64.exe`, `.zip` | no hay que instalar nada; el ZIP incluye también la versión de consola |
+| <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white"> | <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="DMG" src="https://img.shields.io/badge/DMG-555555?style=for-the-badge&amp;logo=apple&amp;logoColor=white"></a> <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="ZIP" src="https://img.shields.io/badge/ZIP-55685C?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgM2w4IDR2MTBsLTggNC04LTRWN3pNNCA3bDggNCA4LTRNMTIgMTF2MTAiLz48L3N2Zz4%3D&amp;logoColor=white"></a><br>`PiStreamTerminal-…-macos-arm64.dmg`, `.zip` | abre el DMG y arrastra el programa a Applications |
+| <img alt="Mac Intel" src="https://img.shields.io/badge/Mac%20Intel-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white"> | <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="DMG" src="https://img.shields.io/badge/DMG-555555?style=for-the-badge&amp;logo=apple&amp;logoColor=white"></a> <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="ZIP" src="https://img.shields.io/badge/ZIP-55685C?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgM2w4IDR2MTBsLTggNC04LTRWN3pNNCA3bDggNCA4LTRNMTIgMTF2MTAiLz48L3N2Zz4%3D&amp;logoColor=white"></a><br>`PiStreamTerminal-…-macos-x86_64.dmg`, `.zip` | abre el DMG y arrastra el programa a Applications |
+| <img alt="Cualquier Mac" src="https://img.shields.io/badge/Cualquier%20Mac-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white"> | <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="DMG" src="https://img.shields.io/badge/DMG-555555?style=for-the-badge&amp;logo=apple&amp;logoColor=white"></a> <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="ZIP" src="https://img.shields.io/badge/ZIP-55685C?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgM2w4IDR2MTBsLTggNC04LTRWN3pNNCA3bDggNCA4LTRNMTIgMTF2MTAiLz48L3N2Zz4%3D&amp;logoColor=white"></a><br>`PiStreamTerminal-…-macos-universal.dmg`, `.zip` | para los dos procesadores, si no sabes cuál tienes |
+| <img alt="Cualquier Linux" src="https://img.shields.io/badge/Cualquier%20Linux-2A6E9E?style=for-the-badge&amp;logo=linux&amp;logoColor=white"> | <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="AppImage" src="https://img.shields.io/badge/AppImage-2A6E9E?style=for-the-badge&amp;logo=linux&amp;logoColor=white"></a><br>`PiStreamTerminal-…-linux-x86_64.AppImage` | `chmod +x PiStreamTerminal-*.AppImage`, después ábrelo |
+| <img alt="Ubuntu" src="https://img.shields.io/badge/Ubuntu-E95420?style=for-the-badge&amp;logo=ubuntu&amp;logoColor=white"> <img alt="Debian" src="https://img.shields.io/badge/Debian-A81D33?style=for-the-badge&amp;logo=debian&amp;logoColor=white"> | <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="DEB" src="https://img.shields.io/badge/DEB-A81D33?style=for-the-badge&amp;logo=debian&amp;logoColor=white"></a><br>`pistreamterminal_…_amd64.deb` | `sudo apt install ./pistreamterminal_*.deb` |
+| <img alt="Fedora" src="https://img.shields.io/badge/Fedora-51A2DA?style=for-the-badge&amp;logo=fedora&amp;logoColor=white"> | <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="RPM" src="https://img.shields.io/badge/RPM-51A2DA?style=for-the-badge&amp;logo=fedora&amp;logoColor=white"></a><br>`PiStreamTerminal-…-linux-x86_64.rpm` | `sudo dnf install ./PiStreamTerminal-*.rpm` |
+| <img alt="Arch Linux" src="https://img.shields.io/badge/Arch%20Linux-1793D1?style=for-the-badge&amp;logo=archlinux&amp;logoColor=white"> | <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="PKG" src="https://img.shields.io/badge/PKG-1793D1?style=for-the-badge&amp;logo=archlinux&amp;logoColor=white"></a><br>`PiStreamTerminal-…-linux-x86_64.pkg.tar.zst` | `sudo pacman -U PiStreamTerminal-*.pkg.tar.zst` |
+| <img alt="Cualquier Linux" src="https://img.shields.io/badge/Cualquier%20Linux-55685C?style=for-the-badge&amp;logo=linux&amp;logoColor=white"> | <a href="https://github.com/d9911/PiStream/releases/latest"><img alt="TAR.GZ" src="https://img.shields.io/badge/TAR.GZ-55685C?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgM2w4IDR2MTBsLTggNC04LTRWN3pNNCA3bDggNCA4LTRNMTIgMTF2MTAiLz48L3N2Zz4%3D&amp;logoColor=white"></a><br>`PiStreamTerminal-…-linux-x86_64.tar.gz` | descomprímelo e inicia `PiStreamTerminal` |
 
-El primer inicio compila GMP y el programa y tarda varios minutos. Los siguientes son rápidos.
+🦾 Linux en ARM64 tiene los mismos cinco archivos: `aarch64` o `arm64` en el nombre en lugar de `x86_64` o `amd64`. Los archivos de Linux necesitan glibc 2.35 o posterior, como en Ubuntu 22.04.
 
-Antes del primer inicio necesitas [Rust](https://rustup.rs) 1.94 o posterior y herramientas de C:
+<details>
+<summary><b>🛟 Primer inicio: avisos, condiciones y sumas de control</b></summary>
 
-- **macOS:** `xcode-select --install`
-- **Windows:** [MSYS2](https://www.msys2.org) y, en su ventana MINGW64, `pacman -S --needed diffutils m4 make mingw-w64-x86_64-gcc`
-- **Ubuntu:** `sudo apt-get install build-essential m4 diffutils`; si aún falta alguna biblioteca, la lista completa está en [INSTALLERS.md](INSTALLERS.md)
+Los archivos no tienen firma de pago, así que el sistema avisa de un desarrollador desconocido.
 
-Si falta algo, el archivo indica qué instalar. No instala programas del sistema por su cuenta; en Windows solo añade el destino de Rust `x86_64-pc-windows-gnu`.
+- 🪟 **Windows:** en la ventana de SmartScreen elige **Más información** y luego **Ejecutar de todas formas**.
+- 🍎 **macOS:** **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
+- 🐧 **AppImage sin FUSE:** añade `--appimage-extract-and-run`. La versión de consola se inicia con `--cli`.
 
-Si macOS bloquea un archivo de un ZIP descargado, permítelo en **Ajustes del Sistema → Privacidad y seguridad** u obtén el proyecto con `git clone`.
+Antes del primer cálculo el programa pide aceptar las [condiciones y la exención de responsabilidad](../app/assets/terms/es.txt); en Windows lo pide el instalador.
 
-¿Prefieres la consola? Añade `--cli`: `./PiStream-Linux.sh --cli`, `./PiStream-macOS.command --cli` o `PiStream-Windows.bat --cli`.
+Puedes comprobar el archivo con `SHA256SUMS.txt`.
 
-## Funciones
+</details>
 
-- Calcula de 1 a 1.000.000 de decimales y redondea el último.
-- Ofrece cuatro algoritmos para compararlos con el mismo número.
-- La ventana no se bloquea: el cálculo va en su propio hilo y se detiene con un botón o con Esc.
-- Copia el número completo o lo guarda como `.txt`. La ventana muestra los primeros 2.000 decimales.
-- Recuerda los últimos 12 resultados hasta que cierras el programa.
-- Tiene tema claro y oscuro. La interfaz está en ruso.
-- Inicia el cálculo con Cmd+Enter o Ctrl+Enter.
+🔄 **Actualización:** pulsa **Проверить обновления** (Buscar actualizaciones) en el programa. Encuentra la versión nueva en GitHub, descarga el archivo y compara su SHA-256. En Windows y macOS abre el instalador; en Linux muestra el comando para tu tipo de paquete. Sin esa pulsación el programa no se conecta a internet.
 
-## Capturas
+## 🧠 Cómo calcula
 
-| Tema claro | Tema oscuro |
-| --- | --- |
-| ![Tema claro](screenshots/light.png) | ![Tema oscuro](screenshots/dark.png) |
-
-| Cuatro algoritmos | Un millón de decimales en camino |
-| --- | --- |
-| ![Cuatro algoritmos](screenshots/algorithms.png) | ![Un millón de decimales en camino](screenshots/running.png) |
-
-| Un millón de decimales, listo | Historial de la sesión |
-| --- | --- |
-| ![Un millón de decimales, listo](screenshots/million.png) | ![Historial de la sesión](screenshots/history.png) |
-
-| Condiciones antes del primer inicio | Hay una versión nueva |
-| --- | --- |
-| ![Condiciones antes del primer inicio](screenshots/terms.png) | ![Hay una versión nueva](screenshots/update.png) |
-
-## Las matemáticas
+```mermaid
+flowchart LR
+  A["Decimales y algoritmo"] --> B["Números de GMP y MPFR con decimales de reserva"] --> C["Suma de la serie"] --> D["Redondeo"] --> E["π en la pantalla, en el portapapeles o en un archivo"]
+  C -. "Esc" .-> F["El cálculo se detiene"]
+  classDef start fill:#ff385c,stroke:#7a0522,color:#ffffff
+  classDef step fill:#ffe1e7,stroke:#e00b41,color:#3a0a16
+  classDef done fill:#8e2de2,stroke:#4a1180,color:#ffffff
+  class A start
+  class B,C,D,F step
+  class E done
+```
 
 **La serie de Chudnovsky** añade unos 14 decimales con cada término. *Binary splitting* calcula la misma suma como un árbol de números enteros; la versión directa suma los términos uno a uno.
 
@@ -123,7 +128,16 @@ $$\pi\approx\frac{(a_n+b_n)^2}{4t_n}$$
 
 $$\frac{\pi}{4}=4\arctan\frac{1}{5}-\arctan\frac{1}{239}$$
 
-## Velocidad
+## ⚡ Velocidad
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#e00b41"}}}}%%
+xychart-beta horizontal
+  title "10.000 decimales, milisegundos: menos es mejor"
+  x-axis ["Chudnovsky, binary splitting", "Gauss–Legendre, AGM", "Chudnovsky, directo", "Machin"]
+  y-axis "Milisegundos" 0 --> 800
+  bar [0.9, 2.0, 70, 740]
+```
 
 | Algoritmo | 1.000 | 10.000 | 100.000 | 1.000.000 |
 | --- | ---: | ---: | ---: | ---: |
@@ -134,44 +148,95 @@ $$\frac{\pi}{4}=4\arctan\frac{1}{5}-\arctan\frac{1}{239}$$
 
 Mediana de tres ejecuciones del 23 de diciembre de 2026: una máquina en la nube con dos núcleos de un Intel Xeon a 2,10 GHz, Linux, Rust 1.97, compilación release. El guion significa que no se midió. En tu ordenador los tiempos serán otros.
 
-## Desarrollo
+## 🚀 Ejecutar desde el código fuente
 
-| Comando | Qué hace |
-| --- | --- |
-| `make dev` | compila y abre la ventana |
-| `make cli` | versión de consola |
-| `make check` | formato, Clippy estricto y pruebas |
-| `make build` | instalador para el sistema actual |
-| `cargo bench` | mediciones de velocidad |
+En Windows abre `command\Start.cmd` con doble clic. En macOS y Linux:
 
-En Windows usa `./package.ps1 dev`, `cli`, `check` o `build`. Instaladores, requisitos y qué se ha probado: [INSTALLERS.md](INSTALLERS.md) (en ruso). La versión de consola también tiene Ultra Scale, un modo que escribe los decimales en un archivo mientras calcula.
-
-Las pruebas comparan los cuatro algoritmos con la constante π de la biblioteca MPFR con 1, 5, 10, 50, 100 y 1.000 decimales.
-
-### Publicar una versión
-
-`make release VERSION=0.4.0` escribe la versión en todos los archivos y muestra los comandos de Git. Después de enviar la etiqueta `v0.4.0`, GitHub compila los instaladores para todos los sistemas, los prueba y publica la versión; los programas ya instalados ven entonces la actualización. Para ensayar sin publicar, inicia **Release** a mano en la pestaña Actions.
-
-## Estructura
-
-```text
-PiStream-macOS.command   inicio en macOS
-PiStream-Windows.bat     inicio en Windows
-PiStream-Linux.sh        inicio en Linux
-src/
-  calculation.rs         los cuatro algoritmos, se pueden cancelar
-  desktop/               ventana, temas, historial
-  bin/pistream-cli.rs    versión de consola
-  domain/ ports/ adapters/   núcleo hexagonal de la versión de consola
-tests/ benches/          pruebas de integración y mediciones
-scripts/                 inicio, empaquetado y scripts auxiliares
-packaging/ assets/       ajustes de los instaladores e iconos
-resources/               notas sobre arquitectura y pruebas
-docs/                    traducciones, capturas, instaladores, archivo
+```bash
+git clone https://github.com/d9911/PiStream.git
+cd PiStream
+sh command/Start.command
 ```
 
-## Autor y licencia
+El primer inicio compila GMP y el programa y tarda varios minutos. Necesitas [Rust](https://rustup.rs) 1.94 o posterior, herramientas de C y, para los paquetes, Python 3.11 o posterior. `Setup` muestra lo que falta; las [notas de compilación](INSTALLERS.md) (en ruso) explican cada sistema.
+
+| Archivo en [command](../command) | Qué hace |
+| --- | --- |
+| ▶️ `Start` | abre el programa; la primera vez lo compila |
+| 🖥️ `Console` | la versión para el terminal; sus resultados van a `build` |
+| 🧰 `Setup` | añade las partes de Rust y muestra las herramientas que faltan |
+| 📦 `Build` | compila en `build` todos los archivos de este sistema |
+| ✅ `Check` | formato, Clippy y pruebas |
+| ☁️ `Download` | espera a GitHub y pone en `build` los archivos de todos los sistemas |
+| 🏷️ `Release` | escribe una versión nueva y muestra los comandos de Git |
+
+Cada comando es un archivo `.cmd` para Windows y un `.command` para macOS y Linux. `make -C command help` muestra pasos más pequeños.
+
+## 🗂️ Qué hay en cada carpeta
+
+| | Carpeta | Qué contiene |
+| :---: | --- | --- |
+| 🦀 | [app](../app) | el proyecto de Rust: `Cargo.toml`, código, pruebas, mediciones, iconos, condiciones |
+| 🪟 | [app/src/desktop](../app/src/desktop) | ventana, temas, historial, actualizaciones |
+| 🧮 | [app/src/calculation.rs](../app/src/calculation.rs) | los cuatro algoritmos; el cálculo se puede cancelar |
+| ⌨️ | [command](../command) | todo lo que se inicia a mano |
+| 📦 | [tools/builder](../tools/builder) | paquetes para Windows, macOS y Linux |
+| 🧪 | [app/tests](../app/tests) | pruebas de integración; los paquetes tienen las suyas en `tools/tests` |
+| 🚀 | [tools](../tools) | scripts de compilación, versión, ajustes del instalador |
+| 📚 | [docs](../docs) | traducciones, historial de versiones, imágenes, notas sobre la arquitectura |
+| 🤖 | [.github/workflows](../.github/workflows) | comprobaciones y publicaciones |
+
+Los archivos terminados aparecen en `build`, que no se guarda en Git. El núcleo de la versión de consola es hexagonal: `domain`, `ports` y `adapters` dentro de `app/src`; lo describen las [notas](architecture/HEXAGONAL_ARCHITECTURE.md) (en ruso).
+
+## 🧩 Tecnologías
+
+| Tecnología | Qué hace aquí | Dónde |
+| --- | --- | --- |
+| <img alt="Rust 1.94+" src="https://img.shields.io/badge/Rust%201.94%2B-000000?style=for-the-badge&amp;logo=rust&amp;logoColor=white"> | todo el programa, un archivo sin entorno de ejecución | [app/src](../app/src) |
+| <img alt="egui" src="https://img.shields.io/badge/egui-E00B41?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyA0aDE4djE2SDN6TTMgOWgxOE02IDYuNTAwaC4xMDAiLz48L3N2Zz4%3D&amp;logoColor=white"> | la ventana, que el programa dibuja con OpenGL | [app/src/desktop](../app/src/desktop) |
+| <img alt="GMP" src="https://img.shields.io/badge/GMP-A42E2B?style=for-the-badge&amp;logo=gnu&amp;logoColor=white"> | números enteros de cualquier longitud | [app/src/calculation.rs](../app/src/calculation.rs) |
+| <img alt="MPFR" src="https://img.shields.io/badge/MPFR-7A2E8F?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA4bDQtM3YxNE0xMyAxOXYtOU0xMyAxM2MwLTQgNy00IDcgMHY2Ii8%2BPC9zdmc%2B&amp;logoColor=white"> | números con cualquier precisión y el π con el que comparan las pruebas, hasta 1.000 decimales | [app/tests](../app/tests) |
+| <img alt="Tokio" src="https://img.shields.io/badge/Tokio-2B5B84?style=for-the-badge&amp;logo=tokio&amp;logoColor=white"> | ejecuta la versión de consola | [app/src/ports](../app/src/ports) |
+| <img alt="ureq + rustls" src="https://img.shields.io/badge/ureq%20%2B%20rustls-0B6B3F?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48Y2lyY2xlIGN4PSI4IiBjeT0iMTUiIHI9IjQiLz48cGF0aCBkPSJNMTEgMTJsOS05TTE2IDdsMyAzIi8%2BPC9zdmc%2B&amp;logoColor=white"> | pregunta a GitHub por una versión nueva mediante HTTPS | [app/src/desktop/update.rs](../app/src/desktop/update.rs) |
+| <img alt="SHA-256" src="https://img.shields.io/badge/SHA--256-4B5563?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgM2w4IDN2NmMwIDUtNCA4LTggOS00LTEtOC00LTgtOVY2ek04LjUwMCAxMmwyLjUwMCAyLjUwMCA0LjUwMC01Ii8%2BPC9zdmc%2B&amp;logoColor=white"> | compara el archivo descargado con su suma de control | [app/src/desktop/update.rs](../app/src/desktop/update.rs) |
+| <img alt="Criterion" src="https://img.shields.io/badge/Criterion-3C6E71?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSAyMHYtNU0xMCAyMFYxMU0xNSAyMFY4TTIwIDIwVjQiLz48L3N2Zz4%3D&amp;logoColor=white"> | mediciones de los algoritmos | [app/benches](../app/benches) |
+| <img alt="Python 3.11+" src="https://img.shields.io/badge/Python%203.11%2B-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white"> | crea y comprueba los paquetes, sin bibliotecas externas en Windows y Linux | [tools/builder](../tools/builder) |
+| <img alt="Inno Setup" src="https://img.shields.io/badge/Inno%20Setup-264B99?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgM2w4IDR2MTBsLTggNC04LTRWN3pNNCA3bDggNCA4LTRNMTIgMTF2MTAiLz48L3N2Zz4%3D&amp;logoColor=white"> | el instalador de Windows en tres idiomas | [tools/packaging/installer.iss](../tools/packaging/installer.iss) |
+| <img alt="MinGW-w64" src="https://img.shields.io/badge/MinGW--w64-4C6B8A?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTIgMmg5LjV2OS41SDJ6TTEyLjUgMkgyMnY5LjVoLTkuNXpNMiAxMi41aDkuNVYyMkgyek0xMi41IDEyLjVIMjJWMjJoLTkuNXoiLz48L3N2Zz4%3D&amp;logoColor=white"> | compila la versión de Windows en Linux | [tools/builder/windows.py](../tools/builder/windows.py) |
+| <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-1F6FD1?style=for-the-badge&amp;logo=githubactions&amp;logoColor=white"> | comprueba cada push y publica las versiones | [.github/workflows](../.github/workflows) |
+
+## 🏗️ Cómo se publica una versión
+
+Basta con una versión nueva en `app/Cargo.toml` en la rama `master`. GitHub Actions hace el resto y nunca publica la misma versión dos veces. Si falla un archivo, no se publica nada.
+
+```mermaid
+flowchart LR
+  A["Versión nueva en master"] --> L["🐧 Linux x64, ARM64"] --> LT["Instalar, abrir la ventana, calcular"]
+  A --> M["🍎 macOS arm64, Intel"] --> U["Un programa para los dos"]
+  A --> W["🪟 Windows x64"] --> WT["Instalar, calcular, quitar"]
+  LT --> S["Sumas de control y lista de actualizaciones"]
+  U --> S
+  WT --> S
+  S --> R["Versión en GitHub: 19 archivos"] --> N["Botón de actualización en el programa"]
+  classDef start fill:#ff385c,stroke:#7a0522,color:#ffffff
+  classDef done fill:#8e2de2,stroke:#4a1180,color:#ffffff
+  class A start
+  class R,N done
+```
+
+## 💡 Conviene saber
+
+- 🥧 La ventana calcula hasta un millón de decimales. La fórmula de Machin y la serie directa de Chudnovsky son lentas con números largos, como muestra la tabla.
+- 🧾 Los cuatro algoritmos se comparan con el π de MPFR en 1, 5, 10, 50, 100 y 1.000 decimales.
+- 🦾 No hay un archivo aparte para Windows en ARM.
+- 💾 El historial dura hasta que cierras el programa. Guarda los resultados que necesites.
+
+## 👤 Autor y licencias
 
 Denis Gutsuliak · [d9911.org](https://d9911.org/) · 2025–2026
 
-Licencia: [GNU GPL v3](../LICENSE). GMP y MPFR llegan con el paquete [gmp-mpfr-sys](https://crates.io/crates/gmp-mpfr-sys) bajo sus propias licencias; los instaladores incluyen los textos de las licencias de las bibliotecas.
+Licencia: [GNU GPL v3](../LICENSE). GMP y MPFR llegan con el paquete [gmp-mpfr-sys](https://crates.io/crates/gmp-mpfr-sys) y tienen sus propias licencias; los paquetes incluyen los textos de las licencias de las bibliotecas.
+
+¿Has encontrado un error o tienes una idea? [Escríbelo aquí](https://github.com/d9911/PiStream/issues/new).
+
+<img alt="GNU GPL v3" src="https://img.shields.io/badge/GNU%20GPL%20v3-A42E2B?style=for-the-badge&amp;logo=gnu&amp;logoColor=white"> <img alt="GMP + MPFR: LGPL v3" src="https://img.shields.io/badge/GMP%20%2B%20MPFR%3A%20LGPL%20v3-4B5563?style=for-the-badge&amp;logo=gnu&amp;logoColor=white">

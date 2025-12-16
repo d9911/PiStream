@@ -1,0 +1,234 @@
+name: Release
+
+# A push to master with a version that has no release yet builds every file and publishes it.
+# The same version is never released twice.
+# A manual start only builds the files and leaves them on the page of the run.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  RUST_TOOLCHAIN: 1.97.1
+  PYTHONUTF8: 1
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      build: ${{ steps.plan.outputs.build }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        name: Is this version already released
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(python3 tools/release.py check)"
+          released=$(gh release list --limit 200 --json tagName --jq '.[].tagName')
+          publish=true
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || echo "$released" | grep -qxF "$tag"; then
+            publish=false
+          fi
+          build=$publish
+          [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] || build=true
+          printf 'tag=%s\nbuild=%s\npublish=%s\n' "$tag" "$build" "$publish" | tee -a "$GITHUB_OUTPUT"
+
+  linux:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: x86_64, runner: ubuntu-24.04 }
+          - { label: aarch64, runner: ubuntu-24.04-arm }
+    name: Linux ${{ matrix.label }}
+    runs-on: ${{ matrix.runner }}
+    # The packages work on systems with the same glibc as here or a newer one.
+    container: ubuntu:22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install compilers and packaging tools
+        run: |
+          sh tools/linux-packages.sh
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
+            sh -s -- -y --profile minimal --default-toolchain "$RUST_TOOLCHAIN"
+      - name: Build and package
+        run: sh tools/run.sh project.py build
+      - name: Install the DEB, open the window and compute
+        run: sh tools/tests/linux-packages.sh build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-${{ matrix.label }}
+          path: |
+            build/*.AppImage
+            build/*.deb
+            build/*.rpm
+            build/*.pkg.tar.zst
+            build/*.tar.gz
+          if-no-files-found: error
+
+  other-linux:
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: fedora, image: 'fedora:latest', file: '*.rpm', install: 'dnf install -y' }
+          - { system: arch, image: 'archlinux:latest', file: '*.pkg.tar.zst', install: 'pacman -Syu --noconfirm && pacman -U --noconfirm' }
+    name: Install on ${{ matrix.system }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-x86_64
+          path: build
+      - name: Install the package and compute
+        run: |
+          docker run --rm -v "$PWD:/project" -w /project ${{ matrix.image }} \
+            sh -c '${{ matrix.install }} ./build/${{ matrix.file }} && sh tools/tests/compute.sh pistream-cli'
+
+  macos:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: arm64, runner: macos-15 }
+          - { label: x86_64, runner: macos-15-intel }
+    name: macOS ${{ matrix.label }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install Rust and the packaging tools
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+          python tools/project.py setup
+      - name: Build and package
+        run: python tools/project.py build
+      - name: Compute with the finished application
+        run: sh tools/tests/compute.sh build/PiStreamTerminal.app/Contents/MacOS/pistream-cli
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-${{ matrix.label }}
+          path: |
+            build/*.dmg
+            build/*.zip
+          if-no-files-found: error
+
+  macos-universal:
+    needs: macos
+    name: macOS universal
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: macos-*
+          path: build
+          merge-multiple: true
+      - name: Join both processors in one application
+        run: |
+          python tools/project.py setup
+          python tools/project.py universal
+          sh tools/tests/compute.sh build/PiStreamTerminal.app/Contents/MacOS/pistream-cli
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-universal
+          path: build/*-universal.*
+          if-no-files-found: error
+
+  windows-programs:
+    # Compiled on Linux: MSYS2 is retiring the MINGW64 tools that GMP needs on Windows.
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    name: Windows programs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust and the Windows compiler
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 m4 build-essential
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target x86_64-pc-windows-gnu
+          rustup default "$RUST_TOOLCHAIN"
+      - name: Compile
+        run: python3 tools/project.py windows-programs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parts-windows
+          path: build/windows-programs
+          if-no-files-found: error
+
+  windows:
+    needs: windows-programs
+    name: Windows x64
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v8
+        with:
+          name: parts-windows
+          path: build/windows-programs
+      - name: Package
+        run: python tools/project.py windows-package
+      - name: Install, compute and remove
+        run: tools/tests/windows-setup.ps1 build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: |
+            build/*.exe
+            build/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: [plan, linux, other-linux, macos, macos-universal, windows]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '{linux,macos,windows}*'
+          path: files
+          merge-multiple: true
+      - name: Checksums, list of updates and notes
+        run: |
+          python3 tools/release.py manifest files "$TAG"
+          python3 tools/release.py notes files "$TAG" > notes.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" files/* --target "$GITHUB_SHA" --latest \
+            --title "PiStreamTerminal ${TAG#v}" --notes-file notes.md

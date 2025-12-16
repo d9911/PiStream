@@ -1,181 +1,95 @@
-# PiStreamTerminal: установка и локальная сборка
+# 🏗️ Сборка PiStreamTerminal
 
-Версия берётся из `Cargo.toml`; bundle ID остаётся `org.d9911.pistreamterminal`.
-GUI и `pistream-cli` входят в один пакет. Для готового приложения не нужны Rust,
-Python, Make, MSYS2 или открытый терминал. Эти инструменты нужны только сборщику.
+Готовой программе не нужны Rust, Python и терминал. Всё, что ниже, нужно только тому, кто собирает её сам.
 
-## Исходное состояние
+Проще всего собрать файлы на GitHub: отправьте изменения и откройте `command/Download`. Команда дождётся сборки и положит файлы для всех систем в `build`.
 
-| ОС / архитектура | Прежняя команда | Инструменты сборки | Прежний результат | Исправляемый пробел |
-| --- | --- | --- | --- | --- |
-| macOS arm64 / Intel | `make build` | Rust, Xcode CLT | `.app`, ZIP | Оформленный DMG и проверка установленной копии |
-| Windows x64 GNU | `scripts/build-windows.ps1` | Rust GNU, MSYS2 | EXE, ZIP | Установщик, ярлыки, удаление, проверка DLL |
-| Ubuntu arm64 / amd64 | `make build` | Rust, C toolchain, GUI headers | Cargo release | DEB, зависимости, меню и защита активного процесса |
+## 📦 Какие файлы получаются
 
-Это описание исходных скриптов, а не подтверждение работы всех архитектур.
+| Система | Файлы | Где собираются |
+| --- | --- | --- |
+| 🪟 Windows x64 | установщик, один EXE, ZIP | на Windows или на GitHub |
+| 🍎 macOS arm64, Intel | DMG, ZIP | на Mac с тем же процессором или на GitHub |
+| 🍎 macOS, оба процессора | DMG, ZIP | на Mac из двух готовых ZIP или на GitHub |
+| 🐧 Linux x86_64, aarch64 | AppImage, DEB, RPM, пакет Arch, TAR.GZ | на Ubuntu с тем же процессором или на GitHub |
 
-## Единые команды
+Окно и консольная версия `pistream-cli` лежат в одном пакете. В отдельном EXE есть только окно. Полный список файлов выпуска хранится в `tools/release.py`.
 
-| Команда | Действие |
-| --- | --- |
-| `make help` | Команды и каталог результата |
-| `make doctor` | Диагностика без изменения системы |
-| `make setup` | Rust target, rustfmt/Clippy; изолированные DMG-инструменты на Mac |
-| `make dev` | Прежний GUI через Cargo; цель по умолчанию |
-| `make cli` | Прежний консольный интерфейс |
-| `make build` | GUI + CLI, нативный установщик и ZIP на Mac/Windows |
-| `make local` | Сборка текущих исходников и открытие установщика |
-| `make run` | Существующая release-копия без пересборки |
-| `make start` | Сборка и открытие release-копии |
-| `make check` | Существующие fmt, Clippy, тесты |
-
-На Windows все действия доступны без GNU Make: `./package.ps1 help`,
-`./package.ps1 setup`, `./package.ps1 local`, `./package.ps1 run`.
-`-PythonExe` принимает путь к нативному Python. Обёртки делегируют одному
-самостоятельному `scripts/project.py`; обращений к соседним checkout нет.
-
-## macOS
-
-Нужны Rust не ниже `rust-version` проекта, Python 3.11+, Xcode Command Line Tools,
-`make`, `m4`, `diff`. Инструменты DMG устанавливаются в `build/package-tools`,
-системный Python не изменяется.
-
-```sh
-make setup
-make doctor
-make local
-```
-
-Для текущей arm64-сборки результаты:
-
-- `dist/PiStreamTerminal.app`;
-- `dist/PiStreamTerminal-0.3.0-macos-arm64.dmg`;
-- `dist/PiStreamTerminal-macos-arm64.zip`.
-
-В окне DMG перетащите приложение в Applications, подтвердите замену при обновлении
-и запускайте установленную копию. Перед заменой закройте GUI и завершите CLI.
-Упаковка не запускает вычислений и не меняет файлы результатов.
-CLI находится в `PiStreamTerminal.app/Contents/MacOS/pistream-cli`.
-
-Проверяются подпись .app, подпись копии в DMG и checksum образа. По умолчанию
-подпись локальная ad-hoc. `PISTREAM_SIGNING_IDENTITY` позволяет выбрать имеющийся
-Developer ID, но notarization и публикация не выполняются. arm64 не является
-universal; Intel требует отдельной нативной сборки и проверки.
-
-## Windows x64 GNU / MSYS2
-
-Нужны нативный Python 3.11+, Rust GNU, Inno Setup 6.3+ и MSYS2 MinGW64.
-Для закреплённого `gmp-mpfr-sys 1.7.1` используйте требования его документации:
-
-```sh
-# В MSYS2 MinGW64; подготовка инструментов разработчика, не готового приложения:
-pacman -S --needed diffutils m4 make mingw-w64-x86_64-gcc
-```
-
-В обычном PowerShell с нативными Rust и Python:
+## 🪟 Windows
 
 ```powershell
-$env:PATH = "C:\msys64\mingw64\bin;C:\msys64\usr\bin;" + $env:PATH
-.\package.ps1 setup
-.\package.ps1 doctor
-.\package.ps1 local
+winget install Rustlang.Rustup Python.Python.3.13 JRSoftware.InnoSetup MSYS2.MSYS2
+C:\msys64\usr\bin\pacman -S --needed diffutils m4 make mingw-w64-x86_64-gcc
 ```
 
-`doctor` требует `gcc`, `make`, `m4`, `diff`, `windres` и `objdump`/`dumpbin`.
-При нестандартной установке задайте `ISCC` полным путём к `ISCC.exe`.
-Сборщик использует `x86_64-pc-windows-gnu`; MSVC вместо GNU для GMP не подставляется.
+Затем `command\Setup.cmd` и `command\Build.cmd`.
 
-Результаты: `dist/windows-x64/PiStreamTerminal.exe`, `pistream-cli.exe` рядом,
-`dist/PiStreamTerminal-windows-x64.zip` и
-`dist/PiStreamTerminal-0.3.0-windows-x86_64-setup.exe`.
-Реальные DLL-импорты обоих EXE и включённых DLL проверяются рекурсивно. Отсутствующая
-несистемная DLL останавливает упаковку. Не предполагается, что установлен MSYS2.
+- GMP собирается только той версией Rust, которая сама сделана для GNU. Команды выбирают `stable-x86_64-pc-windows-gnu`, основная версия Rust на компьютере не меняется.
+- Если MSYS2 стоит не в `C:\msys64`, задайте `MSYS2_ROOT`. Если не нашёлся Inno Setup, задайте в `ISCC` полный путь к `ISCC.exe`.
+- MSYS2 [постепенно убирает набор MINGW64](https://www.msys2.org/news/). Поэтому GitHub собирает программы для Windows на Linux компилятором MinGW-w64, а на Windows только делает установщик и проверяет его.
+- Программы проверяются на лишние DLL: нужны только те, что есть в самой Windows.
+- Установщик работает без прав администратора и не заменяет открытую программу. Сохранённые результаты он не удаляет.
 
-Установщик работает для текущего пользователя: меню, необязательный ярлык рабочего
-стола, штатное удаление. Mutex обоих процессов запрещает замену/удаление во время
-работы. Автозапуск и службы не создаются; пользовательские результаты не удаляются.
-Нативная сборка, проверка DLL и установка на Windows пока не подтверждены.
+## 🍎 macOS
 
-## Ubuntu 24.04
+Нужны Rust, Python 3.11 или новее и `xcode-select --install`. Затем `sh command/Setup.command` и `sh command/Build.command`.
 
-Пакеты сборки, использованные в изолированной проверочной Ubuntu:
+- Инструменты для DMG ставятся в `app/target/packaging/tools`, системный Python не меняется.
+- Подпись по умолчанию локальная. Свой Developer ID можно задать в `PISTREAM_SIGNING_IDENTITY`. Нотаризации нет.
+- Общая программа для двух процессоров: положите в `build` оба ZIP и запустите `make -C command universal`.
+
+## 🐧 Linux
 
 ```sh
-sudo apt-get update
-sudo apt-get install build-essential m4 diffutils pkg-config python3 python3-venv dpkg-dev binutils xdg-utils libx11-dev libxi-dev libxtst-dev libxrandr-dev libxcursor-dev libxinerama-dev libxkbcommon-dev libxkbcommon-x11-dev libgl1-mesa-dev libegl1-mesa-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev libdbus-1-dev
-make setup
-make doctor
-make build
-sudo apt install ./dist/pistreamterminal_0.3.0_arm64.deb
+sudo sh tools/linux-packages.sh
+sh command/Setup.command
+sh command/Build.command
 ```
 
-На amd64 имя пакета заканчивается на `_amd64.deb`; сборка должна выполняться
-нативно на этой архитектуре. Проверенная среда — Ubuntu 24.04 arm64 с X11/Mesa/Xvfb;
-остальные версии Ubuntu, amd64 и полноценный Wayland-сеанс требуют проверки.
+Скрипт рассчитан на Ubuntu 22.04 и новее. Пакеты работают там, где glibc не старее, чем на компьютере сборки. GitHub собирает их в Ubuntu 22.04, поэтому нужна glibc 2.35.
 
-Меню использует `.desktop` и штатную иконку. `/usr/bin/pistreamterminal` открывает
-`/opt/pistreamterminal/PiStreamTerminal`; `/usr/bin/pistream-cli` запускает CLI.
-ELF-зависимости вычисляет `dpkg-shlibdeps`; дополнительные динамически загружаемые
-библиотеки GUI и xdg-desktop-portal указаны в metadata. Для системного диалога файлов
-нужен работающий desktop portal. Обновление/удаление активной установленной копии
-блокируется, после её закрытия файлы пользовательских результатов сохраняются.
+- DEB, RPM и пакет Arch ставят программу в `/opt/pistreamterminal`, команды `pistreamterminal` и `pistream-cli` в `/usr/bin`.
+- Файл `package-kind` рядом с программой говорит кнопке обновления, какой пакет предложить. В DEB его нет.
+- AppImage содержит библиотеки `libxkbcommon` и `libxcb-xkb`. Он берёт их, только если в системе их нет.
+- Загрузчик AppImage скачивается один раз с GitHub, его контрольная сумма записана в `tools/builder/linux.py`.
+- DEB не даёт обновить или удалить открытую программу.
 
-## GMP, пробелы и Cargo target
+## 🧮 GMP и пробелы в пути
 
-GMP/MPFR/MPC собираются из исходников закреплённого `gmp-mpfr-sys`, штатные C-проверки
-не отключаются. В проверенной macOS-сборке `otool -L` обоих EXE не содержит внешних
-GMP/MPFR/MPC dylib. На Windows дополнительно проверяются фактические DLL каждого EXE.
+GMP и MPFR собираются из исходного кода пакета `gmp-mpfr-sys`, это самая долгая часть. Они не умеют собираться в папке с пробелом в имени. На macOS и Linux скрипт сначала собирает их во временной папке, на Windows подключает папку сборки как временный диск.
 
-POSIX libtool не поддерживает пробелы в физическом каталоге сборки. Когда выбранный
-Cargo target содержит пробелы, помощник предварительно заполняет штатный native cache
-GMP из временного каталога без пробелов, используя версию и features из locked-графа.
-Основная сборка остаётся в выбранном `CARGO_TARGET_DIR`, её точные executable paths
-читаются из JSON Cargo. По умолчанию native cache хранится только в `build/native-cache`.
-Можно задать собственный `GMP_MPFR_SYS_CACHE`; отключённый кэш при пробелах отклоняется.
-На Windows используется временный свободный SUBST-диск для того же target, без изменения
-существующих дисков. Эта ветвь требует нативной Windows-проверки.
+При ошибке прежние файлы в `build` остаются на месте: новые заменяют их, только когда готовы все.
 
-При ошибке компиляции предыдущие опубликованные в локальный dist пакеты сохраняются.
-Сборка не завершает пользовательские процессы; установленное приложение не требует
-сборочного кэша. Настройки/история GUI остаются в памяти, сохранённые результаты —
-в выбранном пользователем месте.
+## 🏷️ Выпуск новой версии
 
-## Источники требований
+1. `command/Release` записывает версию в `app/Cargo.toml`, `app/Cargo.lock` и три README. Команды Git он только печатает.
+2. Опишите версию в [CHANGELOG.md](CHANGELOG.md): этот текст станет описанием выпуска.
+3. Сделайте коммит и push в `master`. Тег GitHub создаст сам.
 
-- [gmp-mpfr-sys 1.7.1: сборка и native cache](https://docs.rs/gmp-mpfr-sys/1.7.1/gmp_mpfr_sys/index.html).
-- [MSYS2: разделение окружений и runtime](https://www.msys2.org/docs/environments/).
-- [Inno Setup AppMutex: защита установки и удаления](https://jrsoftware.org/ishelp/topic_setup_appmutex.htm).
-- Локальные источники: `Cargo.toml`, `Cargo.lock`, `packaging/app.json`, `scripts/project.py`.
+`release.yml` собирает 19 файлов, проверяет их и публикует выпуск. Если хоть одна сборка или проверка не удалась, ничего не публикуется: исправьте ошибку и отправьте ту же версию ещё раз. Чтобы собрать файлы без публикации, запустите **Release** вручную на вкладке Actions.
 
+По файлу `latest.json` программа узнаёт о новой версии, но только после нажатия «Проверить обновления». Контрольная сумма защищает от повреждения файла. Она лежит там же, где сам файл, поэтому не заменяет платную подпись Apple или Windows.
 
-## Выполненная проверка 26 октября 2026
+## 📜 Согласие с условиями
 
-- macOS arm64: fmt, Clippy с `-D warnings`, 52 существующих теста; один тяжёлый тест штатно игнорируется. DMG/.app/ZIP собраны, подписи и checksum проверены.
-- Копия из read-only DMG в отдельном каталоге с пробелами запущена через LaunchServices: окно, иконка, ресурсы и состояние «Готово к вычислению» проверены. Автоматического вычисления нет.
-- Установленный CLI запущен с системным PATH, без Cargo: явно выбран Binary Splitting и 10 знаков, получено `3.1415926536`; файлов результатов не создано.
-- Подставленная ошибка Cargo остановила сборку; хэши прежних установщиков и manifest остались прежними.
-- Ubuntu 24.04 arm64: fmt, строгий Clippy и те же 52 теста, один ignored. Сборка выполнена из `/work/PiStreamTerminal QA`, с пробелом в физическом target.
-- DEB установлен в изолированной Ubuntu; GUI открыт обычным пользователем с системным PATH, `.desktop` прошёл `desktop-file-validate`. CLI независимо получил те же 10 знаков.
-- Обновление и удаление активной копии отказались менять файлы; после закрытия оба действия прошли. Пользовательский файл с результатом сохранился. `ldd` обоих EXE не показал отсутствующих библиотек или внешних GMP/MPFR/MPC.
-- Windows, Intel Mac, Ubuntu amd64, полноценный Wayland и Citrix не проверены.
+Тексты: `app/assets/terms/ru.txt`, `en.txt`, `es.txt`. На Windows их показывает установщик, на macOS и Linux программа при первом запуске. Ответ хранится в файле `accepted-terms`: `%LOCALAPPDATA%\PiStreamTerminal`, `~/Library/Application Support/PiStreamTerminal` или `~/.config/pistreamterminal`. Если смысл условий изменился, увеличьте число в `app/assets/terms/version.txt`: программа спросит снова.
 
-Дополнительная macOS-проверка завершена: полноценный DMG построен из каталога с пробелами и отдельного `CARGO_TARGET_DIR` с пробелами; GUI и CLI получены именно в заданном target. Штатные C-проверки GMP/MPFR/MPC при предварительном заполнении кэша прошли без отключения.
+## 🧪 Что проверено
 
-Итоговая упаковка включает эту публичную инструкцию. Дополнительно проверен откат при искусственной ошибке продвижения файлов: прежние .app, установщики и manifest восстановлены; output-symlink отклоняется до замены. Повторная проверка активного экземпляра выполняется непосредственно перед продвижением.
+| Когда | Где | Что |
+| --- | --- | --- |
+| 30.12.2026 | Ubuntu 24.04 arm64 | все пять пакетов собраны; DEB установлен и удалён, его окно и окно AppImage открываются, DEB, AppImage и TAR.GZ считают 1 000 знаков |
+| 30.12.2026 | Linux, компилятор MinGW-w64 | программы для Windows собираются, иконка внутри, чужих DLL нет; на самой Windows не запускались |
+| 23.12.2026 | Ubuntu 24.04 amd64 | DEB собран, установлен и удалён, обновление найдено и скачано с проверкой суммы |
+| 23.12.2026 | Inno Setup под Wine | установщик с заглушкой вместо программы: согласие, установка, удаление |
+| 26.10.2026 | macOS arm64 | DMG собран, программа из него открывается, консольная версия считает верно |
+| 26.10.2026 | Ubuntu 24.04 arm64 | DEB, обновление и удаление, отказ при открытой программе |
 
-## Выпуск и обновления
+Ещё не проверено человеком: Mac с Intel, общая программа для двух процессоров, Fedora, Arch и полноценный Wayland. Проверки в `release.yml` ставят пакеты на Fedora и Arch и считают 1 000 знаков, но окно там не открывают.
 
-- `make release VERSION=1.2.3` (на Windows `./package.ps1 release -Version 1.2.3`) меняет версию в `Cargo.toml`, `Cargo.lock` и трёх README и печатает команды Git. Сам скрипт Git не запускает.
-- Тег `v1.2.3` запускает `.github/workflows/release.yml`: macOS arm64 и Intel, Windows x64, Ubuntu 22.04 amd64 и arm64. Если хоть одна сборка не удалась, выпуск не публикуется.
-- `scripts/release.py manifest` создаёт `latest.json` и `SHA256SUMS`. По `latest.json` программа узнаёт о новой версии, но только после нажатия «Проверить обновления».
-- Контрольная сумма защищает от повреждения файла. Она лежит там же, где установщик, поэтому не заменяет платную подпись Apple или Windows.
+## 🔗 Источники
 
-## Согласие с условиями
-
-Тексты: `packaging/terms/ru.txt`, `en.txt`, `es.txt`. На Windows их показывает установщик, на macOS и Linux — программа при первом запуске. Ответ хранится в файле `accepted-terms`: `%LOCALAPPDATA%\PiStreamTerminal`, `~/Library/Application Support/PiStreamTerminal` или `~/.config/pistreamterminal`. Если смысл условий изменился, увеличьте число в `packaging/terms/version.txt`: программа спросит снова.
-
-## Проверка 23 декабря 2026
-
-- Ubuntu 24.04 amd64: `.deb` собран, установлен и удалён, CLI из него считает верно; 57 тестов прошли, один пропущен. Обновление проверено в окне с локальным сервером: версия найдена, `.deb` скачан, сумма совпала. Запрос к настоящему GitHub тоже проходит.
-- Установщик Windows собран в Inno Setup под Wine с программой-заглушкой: страница согласия на русском и испанском, установка, отметка о согласии и удаление работают. Настоящая сборка на Windows ещё не проверена.
-- macOS в этой версии не проверялась.
+- [gmp-mpfr-sys: сборка](https://docs.rs/gmp-mpfr-sys/1.7.1/gmp_mpfr_sys/index.html)
+- [MSYS2: наборы инструментов](https://www.msys2.org/docs/environments/)
+- [Inno Setup: AppMutex](https://jrsoftware.org/ishelp/topic_setup_appmutex.htm)
+- [AppImage: загрузчик](https://github.com/AppImage/type2-runtime)
