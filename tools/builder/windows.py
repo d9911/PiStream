@@ -19,7 +19,10 @@ from .common import (
     run,
     third_party_licenses,
 )
-from .compile import cargo_environment, compile_release
+
+
+# Where the installer agrees to work. The 32-bit program also runs on 64-bit Windows.
+ARCHITECTURES = {"x86_64": "x64compatible", "arm64": "arm64", "x86": "x86compatible"}
 
 
 def inno() -> str | None:
@@ -35,7 +38,7 @@ def inno() -> str | None:
 
 
 def imported_libraries(program: Path) -> list[str]:
-    """Names of the DLLs that a 64-bit Windows program asks for when it starts."""
+    """Names of the DLLs that a Windows program asks for when it starts."""
     data = program.read_bytes()
 
     def number(at: int, size: int = 4) -> int:
@@ -45,8 +48,8 @@ def imported_libraries(program: Path) -> list[str]:
     if data[:2] != b"MZ" or data[header : header + 4] != b"PE\0\0":
         raise ValueError(f"{program.name} is not a Windows program")
     options = header + 24
-    if number(options, 2) != 0x20B:
-        raise ValueError(f"{program.name} is not a 64-bit program")
+    # The list of directories starts later in a 64-bit program.
+    directories = options + (112 if number(options, 2) == 0x20B else 96)
     sections = options + number(header + 20, 2)
 
     def position(address: int) -> int:
@@ -62,7 +65,7 @@ def imported_libraries(program: Path) -> list[str]:
     names = []
     # The import table is the second directory; delayed imports are the fourteenth.
     for directory, entry_size, name_at in ((1, 20, 12), (13, 32, 4)):
-        address = number(options + 112 + 8 * directory)
+        address = number(directories + 8 * directory)
         entry = position(address) if address else 0
         while entry and number(entry + name_at):
             start = position(number(entry + name_at))
@@ -73,7 +76,7 @@ def imported_libraries(program: Path) -> list[str]:
 
 def check_libraries(bundle: Path) -> None:
     """The programs must start on a clean Windows: with its own libraries only."""
-    system = Path(os.environ["SystemRoot"]) / "System32"
+    system = Path(os.environ.get("SystemRoot", "/")) / "System32"
     for program in bundle.glob("*.exe"):
         for name in imported_libraries(program):
             lower = name.lower()
@@ -82,21 +85,16 @@ def check_libraries(bundle: Path) -> None:
             )
             if lower.startswith(("api-ms-win-", "ext-ms-win-")):
                 continue
-            if foreign or not (system / name).exists():
+            if foreign or (os.name == "nt" and not (system / name).exists()):
                 raise ValueError(
                     f"{program.name} needs {name}, which Windows does not have"
                 )
 
 
-def windows_programs(target: str) -> Path:
-    """Compile on Linux. The installer is made later on Windows from this folder."""
-    with cargo_environment() as environment:
-        artifacts, packages = compile_release(
-            target, environment, "--features", "cross"
-        )
-    output = DIST / "windows-programs"
-    if output.exists():
-        shutil.rmtree(output)
+def save_programs(label: str, artifacts: dict[str, Path], packages: set[str]) -> Path:
+    """Compiled on Linux. The installer is made later on Windows from this folder."""
+    output = DIST / "windows-programs" / label
+    shutil.rmtree(output, ignore_errors=True)
     output.mkdir(parents=True)
     for source in artifacts.values():
         shutil.copy2(source, output / source.name)
@@ -104,12 +102,12 @@ def windows_programs(target: str) -> Path:
     return output
 
 
-def windows_prepared(stage: Path) -> tuple[Path, list[Path]]:
-    source = DIST / "windows-programs"
+def windows_prepared(stage: Path, label: str) -> tuple[Path, list[Path]]:
+    source = DIST / "windows-programs" / label
     programs = {name: source / f"{name}.exe" for name in (BIN, *CONFIG["cli_binaries"])}
     if not all(path.is_file() for path in programs.values()):
         raise ValueError(f"No programs in {source}")
-    return windows_package(stage, programs, set(), "x86_64", source / LICENSES)
+    return windows_package(stage, programs, set(), label, source / LICENSES)
 
 
 def windows_package(
@@ -119,7 +117,8 @@ def windows_package(
     label: str,
     notices: Path | None = None,
 ) -> tuple[Path, list[Path]]:
-    bundle = stage / CONFIG["windows_directory"]
+    folder = CONFIG["windows_directory"] if label == "x86_64" else f"windows-{label}"
+    bundle = stage / folder
     bundle.mkdir()
     for name, source in artifacts.items():
         filename = CONFIG["windows_executable"] if name == BIN else name + ".exe"
@@ -132,6 +131,16 @@ def windows_package(
         # Inno Setup reads Unicode text only with a byte order mark.
         encoding = "utf-8" if source.stem == "version" else "utf-8-sig"
         (terms / source.name).write_text(source.read_text("utf-8"), encoding)
+    archive = Path(
+        shutil.make_archive(
+            str(stage / f"{NAME}-{VERSION}-windows-{label}"), "zip", stage, bundle.name
+        )
+    )
+    single = stage / f"{NAME}-{VERSION}-windows-{label}.exe"
+    shutil.copy2(bundle / CONFIG["windows_executable"], single)
+    if os.name != "nt":
+        # Inno Setup works only on Windows.
+        return bundle, [archive, single]
     compiler = inno()
     if not compiler:
         raise ValueError("Inno Setup 6.3+ is required")
@@ -142,7 +151,7 @@ def windows_package(
         f"/DAppVersion={VERSION}",
         f"/DAppId={CONFIG['identifier']}",
         f"/DExeName={CONFIG['windows_executable']}",
-        f"/DAppArch={'arm64' if label == 'aarch64' else 'x64compatible'}",
+        f"/DAppArch={ARCHITECTURES[label]}",
         f"/DTermsDir={terms}",
         f"/DBundleDir={bundle}",
         f"/DOutputDir={stage}",
@@ -150,11 +159,4 @@ def windows_package(
         f"/DIconFile={APP / CONFIG['windows_icon']}",
         PACKAGING / "installer.iss",
     )
-    archive = Path(
-        shutil.make_archive(
-            str(stage / f"{NAME}-{VERSION}-windows-{label}"), "zip", stage, bundle.name
-        )
-    )
-    single = stage / f"{NAME}-{VERSION}-windows-{label}.exe"
-    shutil.copy2(bundle / CONFIG["windows_executable"], single)
     return bundle, [stage / (installer_name + ".exe"), archive, single]

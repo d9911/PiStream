@@ -2,10 +2,10 @@
 
 mod installer_lock;
 
-use pi_stream_terminal::desktop::{appearance, App};
+use pi_stream_terminal::desktop::{appearance, install::AfterExit, App};
 
 fn main() -> eframe::Result {
-    let _installation_lock = installer_lock::acquire("org.d9911.pistreamterminal")
+    let installation_lock = installer_lock::acquire("org.d9911.pistreamterminal")
         .map_err(|error| eframe::Error::AppCreation(Box::new(error)))?;
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
@@ -17,9 +17,16 @@ fn main() -> eframe::Result {
         renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
+    let after_exit = AfterExit::default();
+    let window_exit = after_exit.clone();
     eframe::run_native(
         "PiStreamTerminal",
         options,
-        Box::new(|cc| Ok(Box::new(App::new(cc)))),
-    )
+        Box::new(move |cc| Ok(Box::new(App::new(cc, window_exit)))),
+    )?;
+    // The installer refuses to work while this lock is held.
+    drop(installation_lock);
+    after_exit
+        .run()
+        .map_err(|error| eframe::Error::AppCreation(Box::new(error)))
 }

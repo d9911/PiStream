@@ -137,7 +137,8 @@ jobs:
   macos-universal:
     needs: macos
     name: macOS universal
-    runs-on: macos-15
+    # GitHub is often short of Apple silicon runners; joining works on Intel as well.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -160,22 +161,25 @@ jobs:
           if-no-files-found: error
 
   windows-programs:
-    # Compiled on Linux: MSYS2 is retiring the MINGW64 tools that GMP needs on Windows.
+    # One computer compiles for x64, ARM64 and the old 32-bit Windows.
     needs: plan
     if: needs.plan.outputs.build == 'true'
     name: Windows programs
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust and the Windows compiler
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install Rust and the tools for GMP
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 m4 build-essential
-          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target x86_64-pc-windows-gnu
+          sudo apt-get install -y --no-install-recommends m4 build-essential
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
           rustup default "$RUST_TOOLCHAIN"
       - name: Compile
-        run: python3 tools/project.py windows-programs
+        run: python tools/project.py windows-programs
       - uses: actions/upload-artifact@v7
         with:
           name: parts-windows
@@ -184,7 +188,7 @@ jobs:
 
   windows:
     needs: windows-programs
-    name: Windows x64
+    name: Windows installers
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v7
@@ -198,7 +202,9 @@ jobs:
       - name: Package
         run: python tools/project.py windows-package
       - name: Install, compute and remove
-        run: tools/tests/windows-setup.ps1 build
+        run: |
+          tools/tests/windows-setup.ps1 build x86_64
+          tools/tests/windows-setup.ps1 build x86
       - uses: actions/upload-artifact@v7
         with:
           name: windows
@@ -228,7 +234,9 @@ jobs:
           python3 tools/release.py notes files "$TAG" > notes.md
       - name: Publish
         env:
-          GH_TOKEN: ${{ github.token }}
+          # With the secret RELEASE_TOKEN the release is signed by the owner of the project,
+          # without it by github-actions. How to make one: docs/INSTALLERS.md.
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: |
           gh release create "$TAG" files/* --target "$GITHUB_SHA" --latest \
             --title "PiStreamTerminal ${TAG#v}" --notes-file notes.md

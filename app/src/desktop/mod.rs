@@ -1,15 +1,26 @@
 pub mod appearance;
+mod folder;
+mod fonts;
+mod icons;
+pub mod install;
+mod language;
+mod preferences;
+mod schedule;
+mod settings;
 mod terms;
 mod update;
 
 use crate::{
-    calculation::{self, Cancellation},
+    calculation::{self, Cancellation, Problem},
     Algorithm,
 };
-use appearance::{grouped, Palette, Theme};
-use eframe::egui::{self, Align, Color32, FontId, Layout, RichText, Stroke};
+use appearance::{grouped, primary, Palette};
+use eframe::egui::{self, Align, FontId, Layout, RichText, Stroke};
+use icons::Icon;
+use language::{Language, Message, Texts};
+use preferences::Preferences;
+use settings::{Check, Section};
 use std::{
-    path::Path,
     sync::{
         mpsc::{self, Receiver, TryRecvError},
         Arc,
@@ -24,27 +35,39 @@ const ALGORITHMS: [Algorithm; 4] = [
     Algorithm::BorweinQuadratic,
     Algorithm::ChudnovskyNaive,
 ];
-fn title(a: Algorithm) -> &'static str {
+fn title(t: &Texts, a: Algorithm) -> &'static str {
     match a {
-        Algorithm::ChudnovskyBinarySplitting => "Чудновский · Binary Splitting",
-        Algorithm::MachinFormula => "Формула Мачина",
-        Algorithm::BorweinQuadratic => "Гаусс—Лежандр · AGM",
-        _ => "Чудновский · Классический",
+        Algorithm::ChudnovskyBinarySplitting => t.algorithm_binary,
+        Algorithm::MachinFormula => t.algorithm_machin,
+        Algorithm::BorweinQuadratic => t.algorithm_agm,
+        _ => t.algorithm_direct,
     }
 }
-fn description(a: Algorithm) -> &'static str {
+fn description(t: &Texts, a: Algorithm) -> &'static str {
     match a {
-        Algorithm::ChudnovskyBinarySplitting => {
-            "Быстрый расчёт с рекурсивным разбиением ряда. Хороший выбор для большой точности."
-        }
-        Algorithm::MachinFormula => {
-            "Классическая формула через арктангенсы. Удобна для сравнения алгоритмов."
-        }
-        Algorithm::BorweinQuadratic => {
-            "Арифметико-геометрическое среднее. Точность удваивается с каждой итерацией."
-        }
-        _ => "Прямое суммирование ряда Чудновского. Простой метод для небольших расчётов.",
+        Algorithm::ChudnovskyBinarySplitting => t.about_binary,
+        Algorithm::MachinFormula => t.about_machin,
+        Algorithm::BorweinQuadratic => t.about_agm,
+        _ => t.about_direct,
     }
+}
+fn digits_count(t: &Texts, digits: usize) -> String {
+    Message::new(|t| t.digits_count)
+        .with("digits", grouped(digits))
+        .text(t)
+}
+fn explain(problem: Problem) -> Message {
+    Message::new(match problem {
+        Problem::Stopped => |t| t.status_stopped,
+        Problem::NotANumber => |t| t.error_number,
+        Problem::OutOfRange | Problem::TooLarge => |t| t.error_range,
+        Problem::ConsoleOnly | Problem::NoResult => |t| t.error_result,
+    })
+}
+fn seconds(t: &Texts, value: f64, decimals: usize) -> String {
+    Message::new(|t| t.seconds)
+        .with("seconds", format!("{value:.decimals$}"))
+        .text(t)
 }
 
 #[derive(Clone)]
@@ -56,7 +79,7 @@ struct Record {
     time: String,
 }
 struct Session {
-    rx: Receiver<Result<Record, String>>,
+    rx: Receiver<Result<Record, Message>>,
     cancel: Arc<Cancellation>,
     started: Instant,
 }
@@ -72,27 +95,37 @@ enum Tab {
 }
 
 pub struct App {
-    theme: Theme,
+    preferences: Preferences,
+    language: Language,
     brand: egui::TextureHandle,
     tab: Tab,
+    /// The settings page covers the tab until it is closed.
+    settings: bool,
+    section: Section,
     algorithm: Algorithm,
     digits: String,
     session: Option<Session>,
     current: Option<Arc<Record>>,
     history: Vec<Arc<Record>>,
-    status: String,
-    error: Option<String>,
+    status: Message,
+    error: Option<Message>,
     help: bool,
     terms_accepted: bool,
     terms_read: bool,
     updater: Updater,
-    update_window: bool,
+    /// When this start of the program last asked GitHub, in seconds since 1970.
+    update_attempted: Option<u64>,
+    update_error: Option<Message>,
+    checking: Option<Check>,
+    after_exit: install::AfterExit,
 }
 
 impl App {
-    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        let theme = Theme::Light;
-        theme.apply(&cc.egui_ctx);
+    pub fn new(cc: &eframe::CreationContext<'_>, after_exit: install::AfterExit) -> Self {
+        let preferences = Preferences::load();
+        preferences.theme.apply(&cc.egui_ctx);
+        let language = preferences.language.unwrap_or_else(Language::of_system);
+        fonts::apply(&cc.egui_ctx, language);
         let icon = appearance::app_icon();
         let brand = cc.egui_ctx.load_texture(
             "pistream-brand",
@@ -103,21 +136,27 @@ impl App {
             egui::TextureOptions::LINEAR,
         );
         Self {
-            theme,
+            preferences,
+            language,
             brand,
             tab: Tab::Calculate,
+            settings: false,
+            section: Section::default(),
             algorithm: ALGORITHMS[0],
             digits: "1000".into(),
             session: None,
             current: None,
             history: Vec::new(),
-            status: "Готово к вычислению".into(),
+            status: Message::new(|t| t.ready),
             error: None,
             help: false,
             terms_accepted: terms::accepted(),
             terms_read: false,
             updater: Updater::default(),
-            update_window: false,
+            update_attempted: None,
+            update_error: None,
+            checking: None,
+            after_exit,
         }
     }
     fn start(&mut self, ctx: &egui::Context) {
@@ -127,7 +166,7 @@ impl App {
         let digits = match calculation::parse_digits(&self.digits) {
             Ok(d) => d,
             Err(e) => {
-                self.error = Some(e);
+                self.error = Some(explain(e));
                 return;
             }
         };
@@ -143,10 +182,8 @@ impl App {
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     calculation::compute_default(algorithm, digits, &token)
                 }))
-                .map_err(|_| {
-                    "Вычисление завершилось с ошибкой. Попробуйте меньшую точность.".to_string()
-                })
-                .and_then(|r| r)
+                .map_err(|_| Message::new(|t| t.error_crash))
+                .and_then(|r| r.map_err(explain))
                 .map(|result| Record {
                     algorithm,
                     digits,
@@ -165,17 +202,15 @@ impl App {
                     started,
                 });
                 self.error = None;
-                self.status = "Вычисляю π…".into();
+                self.status = Message::new(|t| t.status_computing);
             }
-            Err(e) => self.error = Some(format!("Не удалось запустить вычисление: {e}")),
+            Err(e) => self.error = Some(Message::new(|t| t.error_start).with("error", e)),
         }
     }
     fn poll(&mut self) {
         let result = match self.session.as_ref().map(|s| s.rx.try_recv()) {
             Some(Ok(result)) => Some(result),
-            Some(Err(TryRecvError::Disconnected)) => {
-                Some(Err("Рабочий поток завершился без результата".into()))
-            }
+            Some(Err(TryRecvError::Disconnected)) => Some(Err(Message::new(|t| t.error_crash))),
             _ => None,
         };
         if let Some(result) = result {
@@ -185,16 +220,14 @@ impl App {
                 .is_some_and(|s| s.cancel.is_cancelled());
             self.session = None;
             if cancelled {
-                self.status = "Остановлено. Можно начать новый расчёт.".into();
+                self.status = Message::new(|t| t.status_stopped);
                 return;
             }
             match result {
                 Ok(record) => {
-                    self.status = format!(
-                        "Готово · {} знаков за {:.3} с",
-                        grouped(record.digits),
-                        record.elapsed.as_secs_f64()
-                    );
+                    self.status = Message::new(|t| t.status_done)
+                        .with("digits", grouped(record.digits))
+                        .with("seconds", format!("{:.3}", record.elapsed.as_secs_f64()));
                     let record = Arc::new(record);
                     self.current = Some(Arc::clone(&record));
                     self.history.insert(0, record);
@@ -202,7 +235,7 @@ impl App {
                     self.error = None;
                 }
                 Err(e) => {
-                    self.status = "Не удалось завершить расчёт".into();
+                    self.status = Message::new(|t| t.status_failed);
                     self.error = Some(e);
                 }
             }
@@ -211,26 +244,30 @@ impl App {
     fn stop(&mut self) {
         if let Some(s) = &self.session {
             s.cancel.cancel();
-            self.status = "Останавливаю после текущей операции…".into();
+            self.status = Message::new(|t| t.status_stopping);
         }
     }
     fn save(&mut self) {
         let Some(record) = &self.current else {
             return;
         };
+        let t = self.language.texts();
         if let Some(path) = rfd::FileDialog::new()
-            .set_title("Сохранить число π")
+            .set_title(t.save_title)
             .set_file_name(format!("pi-{}-digits.txt", record.digits))
-            .add_filter("Текстовый файл", &["txt"])
+            .add_filter(t.text_file, &["txt"])
             .save_file()
         {
             match std::fs::write(&path, format!("{}\n", record.result)) {
-                Ok(()) => self.status = format!("Сохранено: {}", path.display()),
-                Err(e) => self.error = Some(format!("Не удалось сохранить файл: {e}")),
+                Ok(()) => {
+                    self.status = Message::new(|t| t.status_saved).with("path", path.display())
+                }
+                Err(e) => self.error = Some(Message::new(|t| t.error_save).with("error", e)),
             }
         }
     }
-    fn header(&mut self, root: &mut egui::Ui, ctx: &egui::Context, p: Palette) {
+    fn header(&mut self, root: &mut egui::Ui, p: Palette) {
+        let t = self.language.texts();
         egui::Panel::top("header")
             .frame(
                 egui::Frame::new()
@@ -242,29 +279,23 @@ impl App {
                     ui.image((self.brand.id(), egui::vec2(42.0, 42.0)));
                     ui.vertical(|ui| {
                         ui.label(RichText::new("PiStreamTerminal").size(20.0).strong());
-                        ui.label(
-                            RichText::new("Число π. В вашей точности.")
-                                .size(12.0)
-                                .color(p.muted),
-                        );
+                        ui.label(RichText::new(t.tagline).size(12.0).color(p.muted));
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui.button("Справка").clicked() {
+                        self.gear(ui, p);
+                        if ui.button(t.help).clicked() {
                             self.help = true;
                         }
-                        let old = self.theme;
-                        ui.selectable_value(&mut self.theme, Theme::Dark, "Тёмная");
-                        ui.selectable_value(&mut self.theme, Theme::Light, "Светлая");
-                        if old != self.theme {
-                            self.theme.apply(ctx);
-                        }
+                        self.language_choice(ui, "header-language");
                     });
                 });
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
-                    for (tab, label) in [(Tab::Calculate, "Вычисление"), (Tab::History, "История")]
-                    {
-                        let selected = self.tab == tab;
+                    for (tab, label) in [
+                        (Tab::Calculate, t.tab_calculate),
+                        (Tab::History, t.tab_history),
+                    ] {
+                        let selected = self.tab == tab && !self.settings;
                         let response = ui.add(
                             egui::Button::new(RichText::new(label).strong())
                                 .frame(false)
@@ -278,46 +309,70 @@ impl App {
                         }
                         if response.clicked() {
                             self.tab = tab;
+                            self.settings = false;
                         }
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui.button("Проверить обновления").clicked() {
-                            self.update_window = true;
-                            self.updater.check(ctx);
+                        // The offer is visible from every tab; otherwise there is nothing to press.
+                        if let State::Available(release) = self.updater.state() {
+                            let offer = Message::new(|t| t.new_version)
+                                .with("version", &release.version)
+                                .text(t);
+                            if ui.add(primary(&offer, p)).clicked() {
+                                self.settings = true;
+                                self.section = Section::Updates;
+                            }
                         }
-                        ui.label(
-                            RichText::new("Считает без интернета")
-                                .size(12.0)
-                                .color(p.muted),
-                        );
+                        ui.label(RichText::new(t.offline).size(12.0).color(p.muted));
                     });
                 });
             });
     }
-    fn settings(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, p: Palette) {
+    fn gear(&mut self, ui: &mut egui::Ui, p: Palette) {
+        let title = self.language.texts().tab_settings;
+        let button = egui::Button::new("")
+            .selected(self.settings)
+            .min_size(egui::Vec2::splat(38.0));
+        let response = ui.add(button).on_hover_text(title);
+        response.widget_info(|| {
+            egui::WidgetInfo::selected(egui::WidgetType::Button, true, self.settings, title)
+        });
+        let place = egui::Rect::from_center_size(response.rect.center(), egui::Vec2::splat(22.0));
+        icons::paint(ui, Icon::Gear, place, p.ink);
+        if self.has_news() {
+            let corner = response.rect.right_top() + egui::vec2(-4.0, 4.0);
+            ui.painter()
+                .circle(corner, 5.0, p.accent, Stroke::new(2.0, p.canvas));
+        }
+        if response.clicked() {
+            self.settings = !self.settings;
+        }
+    }
+    fn form(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, p: Palette) {
+        let t = self.language.texts();
         egui::Frame::new()
             .fill(p.soft)
             .corner_radius(16)
             .inner_margin(20)
             .show(ui, |ui| {
                 ui.set_min_width(252.0);
-                ui.label(RichText::new("Настройки расчёта").size(18.0).strong());
+                ui.label(RichText::new(t.calculation).size(18.0).strong());
                 ui.add_space(8.0);
                 let running = self.session.is_some();
                 ui.add_enabled_ui(!running, |ui| {
-                    ui.label(RichText::new("Алгоритм").strong());
+                    ui.label(RichText::new(t.algorithm).strong());
                     egui::ComboBox::from_id_salt("algorithm")
                         .width(ui.available_width())
-                        .selected_text(title(self.algorithm))
+                        .selected_text(title(t, self.algorithm))
                         .show_ui(ui, |ui| {
                             for algorithm in ALGORITHMS {
                                 if ui
                                     .selectable_value(
                                         &mut self.algorithm,
                                         algorithm,
-                                        title(algorithm),
+                                        title(t, algorithm),
                                     )
-                                    .on_hover_text(description(algorithm))
+                                    .on_hover_text(description(t, algorithm))
                                     .clicked()
                                 {
                                     ui.close();
@@ -325,9 +380,9 @@ impl App {
                             }
                         })
                         .response
-                        .on_hover_text(description(self.algorithm));
+                        .on_hover_text(description(t, self.algorithm));
                     ui.add_space(12.0);
-                    ui.label(RichText::new("Знаков после запятой").strong());
+                    ui.label(RichText::new(t.digits_label).strong());
                     let response = ui.add_sized(
                         [ui.available_width(), 44.0],
                         egui::TextEdit::singleline(&mut self.digits)
@@ -338,11 +393,7 @@ impl App {
                     if response.changed() {
                         self.error = None;
                     }
-                    ui.label(
-                        RichText::new("От 1 до 1 000 000 знаков")
-                            .size(12.0)
-                            .color(p.muted),
-                    );
+                    ui.label(RichText::new(t.digits_range).size(12.0).color(p.muted));
                     ui.scope(|ui| {
                         ui.spacing_mut().button_padding = egui::vec2(8.0, 6.0);
                         ui.spacing_mut().item_spacing.x = 6.0;
@@ -350,9 +401,9 @@ impl App {
                         ui.horizontal_wrapped(|ui| {
                             for (value, label) in [
                                 (100, "100"),
-                                (1000, "1 тыс."),
-                                (10_000, "10 тыс."),
-                                (100_000, "100 тыс."),
+                                (1000, "1 000"),
+                                (10_000, "10 000"),
+                                (100_000, "100 000"),
                             ] {
                                 if ui
                                     .selectable_label(
@@ -377,12 +428,8 @@ impl App {
                     if ui
                         .add_enabled(
                             !stopping,
-                            egui::Button::new(if stopping {
-                                "Останавливаю…"
-                            } else {
-                                "Остановить"
-                            })
-                            .min_size(egui::vec2(ui.available_width(), 44.0)),
+                            egui::Button::new(if stopping { t.stopping } else { t.stop })
+                                .min_size(egui::vec2(ui.available_width(), 44.0)),
                         )
                         .clicked()
                     {
@@ -390,54 +437,41 @@ impl App {
                     }
                     ui.horizontal(|ui| {
                         ui.spinner();
-                        ui.label("Вычисление…");
+                        ui.label(t.computing);
                     });
                 } else if ui
-                    .add(
-                        egui::Button::new(
-                            RichText::new("Вычислить π")
-                                .color(Color32::WHITE)
-                                .size(16.0)
-                                .strong(),
-                        )
-                        .fill(p.primary_button)
-                        .stroke(Stroke::NONE)
-                        .min_size(egui::vec2(ui.available_width(), 44.0)),
-                    )
+                    .add(primary(t.compute, p).min_size(egui::vec2(ui.available_width(), 44.0)))
                     .clicked()
                 {
                     self.start(ctx);
                 }
                 if let Some(error) = &self.error {
                     ui.add_space(8.0);
-                    ui.colored_label(p.error, error);
+                    ui.colored_label(p.error, error.text(t));
                 }
                 ui.add_space(8.0);
-                ui.label(
-                    RichText::new("GMP / MPFR · округление до выбранной точности")
-                        .size(12.0)
-                        .color(p.muted),
-                );
+                ui.label(RichText::new(t.rounding).size(12.0).color(p.muted));
             });
     }
 
     fn result(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, p: Palette) {
+        let t = self.language.texts();
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Результат").size(20.0).strong());
+            ui.label(RichText::new(t.result).size(20.0).strong());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui
-                    .add_enabled(self.current.is_some(), egui::Button::new("Сохранить .txt"))
+                    .add_enabled(self.current.is_some(), egui::Button::new(t.save_txt))
                     .clicked()
                 {
                     self.save();
                 }
                 if ui
-                    .add_enabled(self.current.is_some(), egui::Button::new("Копировать"))
+                    .add_enabled(self.current.is_some(), egui::Button::new(t.copy))
                     .clicked()
                 {
                     if let Some(r) = &self.current {
                         ctx.copy_text(r.result.clone());
-                        self.status = "Результат скопирован".into();
+                        self.status = Message::new(|t| t.status_copied);
                     }
                 }
             });
@@ -445,11 +479,11 @@ impl App {
         ui.add_space(12.0);
         if let Some(record) = &self.current {
             ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("{} знаков", grouped(record.digits))).strong());
+                ui.label(RichText::new(digits_count(t, record.digits)).strong());
                 ui.label(
                     RichText::new(format!(
-                        "· {:.3} с · {}",
-                        record.elapsed.as_secs_f64(),
+                        "· {} · {}",
+                        seconds(t, record.elapsed.as_secs_f64(), 3),
                         record.time
                     ))
                     .size(13.0)
@@ -457,7 +491,7 @@ impl App {
                 );
             });
             ui.label(
-                RichText::new(title(record.algorithm))
+                RichText::new(title(t, record.algorithm))
                     .size(13.0)
                     .color(p.muted),
             );
@@ -495,9 +529,9 @@ impl App {
                 });
             ui.add_space(12.0);
             let note = if record.digits > 2000 {
-                "Показаны первые 2 000 знаков. Копирование и сохранение включают полный результат."
+                t.preview_long
             } else {
-                "Можно выделить фрагмент числа или скопировать весь результат."
+                t.preview_short
             };
             ui.label(RichText::new(note).size(12.0).color(p.muted));
         } else {
@@ -510,15 +544,9 @@ impl App {
                     ui.vertical_centered(|ui| {
                         ui.add_space(26.0);
                         ui.image((self.brand.id(), egui::vec2(88.0, 88.0)));
-                        ui.label(
-                            RichText::new("Здесь появится ваше число")
-                                .size(20.0)
-                                .strong(),
-                        );
+                        ui.label(RichText::new(t.empty_title).size(20.0).strong());
                         ui.add_space(6.0);
-                        ui.label(
-                            RichText::new("Выберите точность и начните вычисление.").color(p.muted),
-                        );
+                        ui.label(RichText::new(t.empty_note).color(p.muted));
                         ui.add_space(22.0);
                         ui.label(
                             RichText::new("3.141592653589793238462643383279…")
@@ -532,24 +560,22 @@ impl App {
         }
     }
     fn history(&mut self, ui: &mut egui::Ui, p: Palette) {
+        let t = self.language.texts();
         ui.horizontal(|ui| {
-            ui.heading("История вычислений");
+            ui.heading(t.history_title);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui
-                    .add_enabled(
-                        !self.history.is_empty(),
-                        egui::Button::new("Очистить историю"),
-                    )
+                    .add_enabled(!self.history.is_empty(), egui::Button::new(t.history_clear))
                     .clicked()
                 {
                     self.history.clear();
                 }
             });
         });
-        ui.label(RichText::new("Последние 12 результатов этой сессии. История сбрасывается при закрытии приложения.").color(p.muted));
+        ui.label(RichText::new(t.history_note).color(p.muted));
         ui.add_space(20.0);
         if self.history.is_empty() {
-            ui.label("Пока нет завершённых вычислений.");
+            ui.label(t.history_empty);
         }
         let mut selected = None;
         for (index, record) in self.history.iter().enumerate() {
@@ -561,20 +587,20 @@ impl App {
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
                             ui.label(
-                                RichText::new(format!("{} знаков", grouped(record.digits)))
+                                RichText::new(digits_count(t, record.digits))
                                     .size(18.0)
                                     .strong(),
                             );
-                            ui.label(RichText::new(title(record.algorithm)).color(p.muted));
+                            ui.label(RichText::new(title(t, record.algorithm)).color(p.muted));
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if ui.button("Открыть").clicked() {
+                            if ui.button(t.open).clicked() {
                                 selected = Some(index);
                             }
                             ui.label(format!(
-                                "{} · {:.3} с",
+                                "{} · {}",
                                 record.time,
-                                record.elapsed.as_secs_f64()
+                                seconds(t, record.elapsed.as_secs_f64(), 3)
                             ));
                         });
                     });
@@ -587,6 +613,7 @@ impl App {
         }
     }
     fn terms(&mut self, root: &mut egui::Ui, ctx: &egui::Context, p: Palette) {
+        let t = self.language.texts();
         let frame = || {
             egui::Frame::new()
                 .fill(p.canvas)
@@ -602,29 +629,25 @@ impl App {
                         state.bg_stroke = Stroke::new(1.5, p.muted);
                         state.corner_radius = 4.into();
                     }
-                    ui.checkbox(
-                        &mut self.terms_read,
-                        "Я прочитал(а) условия и принимаю их, включая отказ от ответственности",
-                    );
+                    ui.checkbox(&mut self.terms_read, t.terms_agree);
                 });
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
                     if ui
                         .add_enabled(
                             self.terms_read,
-                            egui::Button::new("Продолжить").min_size(egui::vec2(140.0, 44.0)),
+                            egui::Button::new(t.terms_continue).min_size(egui::vec2(140.0, 44.0)),
                         )
                         .clicked()
                     {
                         self.terms_accepted = true;
                         if let Err(e) = terms::accept() {
-                            self.status =
-                                format!("Согласие не сохранилось, программа спросит ещё раз: {e}");
+                            self.status = Message::new(|t| t.terms_not_saved).with("error", e);
                         }
                     }
                     if ui
-                        .add(egui::Button::new("Не принимаю").min_size(egui::vec2(140.0, 44.0)))
-                        .on_hover_text("Программа закроется")
+                        .add(egui::Button::new(t.terms_decline).min_size(egui::vec2(140.0, 44.0)))
+                        .on_hover_text(t.terms_decline_hint)
                         .clicked()
                     {
                         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -634,138 +657,26 @@ impl App {
         egui::CentralPanel::default()
             .frame(frame())
             .show(root, |ui| {
-                ui.heading("Прежде чем начать");
+                ui.horizontal(|ui| {
+                    ui.heading(t.terms_title);
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        self.language_choice(ui, "terms-language");
+                    });
+                });
                 ui.add_space(12.0);
                 egui::ScrollArea::vertical()
                     .id_salt("terms")
                     .auto_shrink(false)
-                    .show(ui, |ui| ui.label(terms::TEXT));
+                    .show(ui, |ui| ui.label(t.terms_text));
             });
     }
-    fn update(&mut self, ctx: &egui::Context, p: Palette) {
-        let mut open = self.update_window;
-        let mut later = false;
-        egui::Window::new("Обновление")
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-            .frame(egui::Frame::window(&ctx.global_style()).inner_margin(20))
-            .show(ctx, |ui| {
-                ui.set_width(420.0);
-                let current = env!("CARGO_PKG_VERSION");
-                match self.updater.state() {
-                    State::Idle => {
-                        ui.label(format!("Установлена версия {current}."));
-                        if ui.button("Проверить обновления").clicked() {
-                            self.updater.check(ctx);
-                        }
-                    }
-                    State::Checking => {
-                        ui.horizontal(|ui| {
-                            ui.spinner();
-                            ui.label("Ищу новую версию на GitHub…");
-                        });
-                    }
-                    State::UpToDate => {
-                        ui.label(format!("У вас последняя версия: {current}."));
-                    }
-                    State::Available(release) => {
-                        ui.label(
-                            RichText::new(format!("Вышла версия {}", release.version))
-                                .size(18.0)
-                                .strong(),
-                        );
-                        ui.label(format!(
-                            "У вас {current}. Установщик займёт {:.1} МБ и сохранится в папке загрузок.",
-                            megabytes(release.size)
-                        ));
-                        ui.hyperlink_to("Что изменилось", update::RELEASES_PAGE);
-                        ui.add_space(8.0);
-                        ui.horizontal(|ui| {
-                            if ui.button("Скачать").clicked() {
-                                self.updater.download(ctx, release);
-                            }
-                            later = ui.button("Позже").clicked();
-                        });
-                    }
-                    State::Downloading(release) => {
-                        let received = self.updater.received();
-                        ui.label(format!("Скачиваю версию {}…", release.version));
-                        ui.add(
-                            egui::ProgressBar::new(received as f32 / release.size as f32).text(
-                                format!(
-                                    "{:.1} из {:.1} МБ",
-                                    megabytes(received),
-                                    megabytes(release.size)
-                                ),
-                            ),
-                        );
-                        if ui.button("Отменить").clicked() {
-                            self.updater.cancel();
-                        }
-                        ctx.request_repaint_after(Duration::from_millis(100));
-                    }
-                    State::Ready(path) => self.install(ui, ctx, &path),
-                    State::Failed(error) => {
-                        ui.colored_label(p.error, error);
-                        ui.horizontal(|ui| {
-                            if ui.button("Проверить ещё раз").clicked() {
-                                self.updater.check(ctx);
-                            }
-                            ui.hyperlink_to("Открыть страницу загрузки", update::RELEASES_PAGE);
-                        });
-                    }
-                }
-            });
-        self.update_window = open && !later;
-    }
-    fn install(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, path: &Path) {
-        ui.label(
-            RichText::new("Установщик скачан и проверен")
-                .size(18.0)
-                .strong(),
-        );
-        if cfg!(target_os = "linux") {
-            ui.label("Закройте программу и выполните в терминале:");
-            let command = update::linux_command(path);
-            ui.label(RichText::new(&command).monospace());
-            if ui.button("Копировать команду").clicked() {
-                ctx.copy_text(command);
-            }
-            return;
-        }
-        ui.label(if cfg!(target_os = "macos") {
-            "Программа закроется и откроется образ. Перетащите PiStreamTerminal в Applications и подтвердите замену."
-        } else {
-            "Программа закроется и откроется установщик."
-        });
-        ui.label("История этой сессии не сохранится.");
-        if ui
-            .add_enabled(
-                self.session.is_none(),
-                egui::Button::new("Установить и закрыть программу"),
-            )
-            .on_disabled_hover_text("Дождитесь конца расчёта или остановите его")
-            .clicked()
-        {
-            match update::open_installer(path) {
-                Ok(()) => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
-                Err(e) => self.error = Some(format!("Не удалось открыть установщик: {e}")),
-            }
-        }
-    }
-}
-
-fn megabytes(bytes: u64) -> f64 {
-    bytes as f64 / 1_000_000.0
 }
 
 impl eframe::App for App {
     fn ui(&mut self, root: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = root.ctx().clone();
         self.poll();
-        let p = self.theme.palette();
+        let p = self.preferences.theme.palette();
         if !self.terms_accepted {
             self.terms(root, &ctx, p);
             return;
@@ -773,12 +684,20 @@ impl eframe::App for App {
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter)) {
             self.start(&ctx);
         }
-        if self.session.is_some()
+        // Esc in an open list or in the help window closes only that.
+        if (self.session.is_some() || self.settings)
+            && !egui::Popup::is_any_open(&ctx)
             && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
         {
-            self.stop();
+            if self.settings {
+                self.settings = false;
+            } else {
+                self.stop();
+            }
         }
-        self.header(root, &ctx, p);
+        self.follow_schedule(&ctx);
+        let t = self.language.texts();
+        self.header(root, p);
         egui::Panel::bottom("status")
             .frame(
                 egui::Frame::new()
@@ -789,19 +708,20 @@ impl eframe::App for App {
                 ui.horizontal_wrapped(|ui| {
                     let text = if let Some(session) = &self.session {
                         format!(
-                            "{} · {:.1} с",
-                            self.status,
-                            session.started.elapsed().as_secs_f64()
+                            "{} · {}",
+                            self.status.text(t),
+                            seconds(t, session.started.elapsed().as_secs_f64(), 1)
                         )
                     } else {
-                        self.status.clone()
+                        self.status.text(t)
                     };
                     ui.label(RichText::new(text).size(12.0).color(p.muted));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         ui.label(
                             RichText::new(format!(
-                                "v{} · ⌘/Ctrl+Enter — запуск",
-                                env!("CARGO_PKG_VERSION")
+                                "v{} · {}",
+                                env!("CARGO_PKG_VERSION"),
+                                t.start_shortcut
                             ))
                             .size(12.0)
                             .color(p.muted),
@@ -819,18 +739,15 @@ impl eframe::App for App {
                 egui::ScrollArea::vertical()
                     .id_salt("workspace")
                     .show(ui, |ui| {
-                        if self.tab == Tab::History {
-                            self.history(ui, p);
-                            return;
+                        if self.settings {
+                            return self.settings_page(ui, &ctx, p);
                         }
-                        ui.heading("Вычислите π");
+                        if self.tab == Tab::History {
+                            return self.history(ui, p);
+                        }
+                        ui.heading(t.heading);
                         ui.add_space(4.0);
-                        ui.label(
-                            RichText::new(
-                                "Выберите алгоритм и точность. Остальное — дело математики.",
-                            )
-                            .color(p.muted),
-                        );
+                        ui.label(RichText::new(t.subheading).color(p.muted));
                         ui.add_space(16.0);
                         if ui.available_width() >= 830.0 {
                             ui.horizontal_top(|ui| {
@@ -838,7 +755,7 @@ impl eframe::App for App {
                                     egui::vec2(316.0, 0.0),
                                     Layout::top_down(Align::Min),
                                     |ui| {
-                                        self.settings(ui, &ctx, p);
+                                        self.form(ui, &ctx, p);
                                     },
                                 );
                                 ui.add_space(12.0);
@@ -851,20 +768,31 @@ impl eframe::App for App {
                                 );
                             });
                         } else {
-                            self.settings(ui, &ctx, p);
+                            self.form(ui, &ctx, p);
                             ui.add_space(24.0);
                             self.result(ui, &ctx, p);
                         }
                     });
             });
-        egui::Window::new("О PiStreamTerminal").open(&mut self.help).collapsible(false).resizable(false).show(&ctx,|ui|{
-            ui.set_max_width(440.0);ui.label("Локальный калькулятор числа π с четырьмя алгоритмами и произвольной точностью.");ui.add_space(12.0);
-            ui.label("1. Выберите алгоритм и количество знаков.\n2. Нажмите «Вычислить π» или ⌘/Ctrl+Enter.\n3. Скопируйте результат или сохраните его в .txt.");ui.add_space(12.0);
-            ui.label("Отмена: кнопка «Остановить» или Esc. Проверка отмены выполняется между математическими операциями.");ui.add_space(12.0);
-            ui.label("Расчёты выполняются на компьютере. Результаты и настройки не отправляются в сеть. К GitHub программа обращается, только когда вы проверяете или скачиваете обновление.");ui.add_space(12.0);
-            ui.label("Режимы Ultra Scale и потоковая запись доступны отдельно: cargo run --bin pistream-cli --release.");
-        });
-        self.update(&ctx, p);
+        egui::Window::new(t.help_title)
+            .open(&mut self.help)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .frame(egui::Frame::window(&ctx.global_style()).inner_margin(20))
+            .show(&ctx, |ui| {
+                ui.set_max_width(440.0);
+                for text in [
+                    t.help_about,
+                    t.help_steps,
+                    t.help_stop,
+                    t.help_private,
+                    t.help_console,
+                ] {
+                    ui.label(text);
+                    ui.add_space(12.0);
+                }
+            });
         if self.session.is_some() {
             ctx.request_repaint_after(Duration::from_millis(50));
         }

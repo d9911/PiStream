@@ -90,7 +90,6 @@ def mac_package(
     notices: Path | None = None,
 ) -> tuple[Path, list[Path]]:
     from dmgbuild import build_dmg
-    from PIL import Image, ImageDraw, ImageFont
 
     label = "arm64" if label == "aarch64" else label
     app = stage / f"{NAME}.app"
@@ -109,19 +108,6 @@ def mac_package(
     identity = os.environ.get(CONFIG["signing_variable"], "-")
     run("codesign", "--force", "--deep", "--sign", identity, app)
     run("codesign", "--verify", "--deep", "--strict", app)
-    background = stage / "background.png"
-    image = Image.new("RGB", (760, 480), "#f5f0e3")
-    draw = ImageDraw.Draw(image)
-    draw.text((42, 36), NAME, font=ImageFont.load_default(size=42), fill="#173e34")
-    draw.text(
-        (44, 94),
-        f"Version {VERSION} | Drag the app to Applications",
-        font=ImageFont.load_default(size=19),
-        fill="#285d49",
-    )
-    draw.line((325, 265, 435, 265), fill="#285d49", width=4)
-    draw.line((419, 251, 435, 265, 419, 279), fill="#285d49", width=4)
-    image.save(background)
     dmg = stage / f"{NAME}-{VERSION}-macos-{label}.dmg"
 
     def verify_copy(mount_point: str, _options: Any) -> None:
@@ -134,7 +120,7 @@ def mac_package(
             "files": [str(app)],
             "symlinks": {"Applications": "/Applications"},
             "icon": str(APP / CONFIG["mac_icon"]),
-            "background": str(background),
+            "background": str(PACKAGING / "macos/window.png"),
             "window_rect": ((180, 180), (760, 480)),
             "icon_locations": {app.name: (208, 268), "Applications": (552, 268)},
             "icon_size": 100,

@@ -14,7 +14,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from builder import linux, macos, windows
+import release
+from builder import cross, linux, macos, windows
 from builder.common import (
     APP,
     BIN,
@@ -32,15 +33,13 @@ from builder.common import (
     run,
 )
 from builder.compile import cargo_environment, compile_release
+from builder.macos_image import mac_packages
 
 TESTS = ROOT / "tools/tests"
 HINTS = {
-    "win32": """
-  winget install Rustlang.Rustup Python.Python.3.13 JRSoftware.InnoSetup MSYS2.MSYS2
-  C:\\msys64\\usr\\bin\\pacman -S --needed diffutils m4 make mingw-w64-x86_64-gcc
-Then open command\\Setup.cmd again.""",
-    "darwin": "xcode-select --install, Rust from https://rustup.rs, then command/Setup.command",
-    "linux": "sudo sh tools/linux-packages.sh, Rust from https://rustup.rs",
+    "win32": "open command\\Setup.cmd",
+    "darwin": "sh command/Setup.command",
+    "linux": "sh command/Setup.command",
 }
 
 
@@ -68,7 +67,7 @@ def doctor() -> int:
             missing.append("project DMG tools: run setup")
         else:
             result = subprocess.run(
-                [str(TOOL_PYTHON), "-c", "import dmgbuild; from PIL import Image"],
+                [str(TOOL_PYTHON), "-c", "import dmgbuild"],
                 cwd=APP,
                 capture_output=True,
                 check=False,
@@ -175,8 +174,11 @@ def require_closed() -> None:
 
 
 def promote(
-    stage: Path, application: Path, installers: list[Path], target: str
+    stage: Path, application: Path | None, installers: list[Path], target: str
 ) -> None:
+    if not application:
+        replace(stage, installers)
+        return
     manifest = stage / "package.json"
     manifest.write_text(
         json.dumps(
@@ -192,7 +194,11 @@ def promote(
         )
         + "\n"
     )
-    outputs = [application, *installers, manifest]
+    replace(stage, [application, *installers, manifest])
+
+
+def replace(stage: Path, outputs: list[Path]) -> None:
+    """Move finished files to build. After an error the previous ones are put back."""
     # Validate every destination before replacing even the first output.
     for source in outputs:
         if (DIST / source.name).is_symlink():
@@ -221,7 +227,9 @@ def promote(
         raise
 
 
-def package(create: Callable[[Path], tuple[Path, list[Path]]], target: str) -> Path:
+def package(
+    create: Callable[[Path], tuple[Path | None, list[Path]]], target: str
+) -> Path:
     """Build in a temporary folder and replace the finished files only when all of them are ready."""
     if WORK.is_symlink() or DIST.is_symlink():
         raise ValueError("The build folders must be ordinary project directories")
@@ -273,6 +281,108 @@ def build() -> Path:
     return package(create, target)
 
 
+def build_all(systems: list[str]) -> int:
+    """Every file of a release that this computer can make. One system does not stop another."""
+    if Path(sys.prefix).resolve() != cross.TOOLS.resolve():
+        # Continue in the Python that has Zig and the packaging tools.
+        command = [
+            str(cross.python()),
+            "-B",
+            str(Path(__file__).resolve()),
+            "all",
+            *systems,
+        ]
+        return subprocess.call(command, cwd=APP)
+    targets = [target for target in cross.TARGETS if target.system in systems]
+    environment, failed = cross.prepare(targets)
+    for system in systems:
+        artifacts, packages = {}, set()
+        for target in targets:
+            if target.system != system or target.rust in failed:
+                continue
+            print(f"\nCompiling for {system}, {target.label}...", flush=True)
+            try:
+                programs, used = cross.compile_for(target, environment)
+                artifacts[target.label] = programs
+                packages |= used
+                if system != "macos":
+                    maker = (
+                        linux.linux_package
+                        if system == "linux"
+                        else windows.windows_package
+                    )
+                    pack(maker, programs, used, target)
+            except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                failed[target.rust] = reason(error)
+                print(f"FAILED: {target.rust}: {failed[target.rust]}", flush=True)
+        if system == "macos" and artifacts:
+            try:
+                pack_for_macos(artifacts, packages)
+            except (OSError, ValueError) as error:
+                failed["macOS packages"] = reason(error)
+    return summary(failed)
+
+
+def pack(
+    maker: Callable[..., tuple[Path, list[Path]]],
+    programs: dict[str, Path],
+    packages: set[str],
+    target: cross.Target,
+) -> None:
+    def create(stage: Path) -> tuple[Path | None, list[Path]]:
+        application, installers = maker(stage, programs, packages, target.label)
+        # The unpacked program stays in build only for this computer.
+        machine = {"amd64": "x86_64", "arm64": "aarch64"}.get(
+            platform.machine().lower(), platform.machine().lower()
+        )
+        own = {"win32": "windows", "linux": "linux"}.get(sys.platform) == target.system
+        same = target.rust.partition("-")[0] == machine
+        return application if own and same else None, installers
+
+    package(create, target.rust)
+
+
+def pack_for_macos(artifacts: dict[str, dict[str, Path]], packages: set[str]) -> None:
+    def create(stage: Path) -> tuple[Path | None, list[Path]]:
+        return None, mac_packages(stage, artifacts, packages)
+
+    package(create, "macos")
+
+
+def reason(error: Exception) -> str:
+    """The first lines that say what went wrong, without the long command of the linker."""
+    output = getattr(error, "stderr", None) or str(error)
+    lines = [line.strip() for line in str(output).splitlines()]
+    found = [line for line in lines if "error" in line.lower()] or lines[-3:]
+    return "\n".join(line[:300] for line in found[:3])
+
+
+def summary(failed: dict[str, str]) -> int:
+    """The table of all files; with a complete set also checksums and the text for a release."""
+    print("\nFiles in build:")
+    names = [file.name.format(VERSION) for file in release.FILES]
+    missing = [name for name in names if not (DIST / name).is_file()]
+    for name in names:
+        path = DIST / name
+        size = (
+            f"{path.stat().st_size / 1_000_000:6.1f} MB"
+            if path.is_file()
+            else "  missing"
+        )
+        print(f"  {size}  {name}")
+    if not missing and not failed:
+        lines = [f"{release.digest(DIST / name)}  {name}\n" for name in names]
+        (DIST / release.CHECKSUMS).write_text("".join(lines), "utf-8")
+        text = release.notes(ROOT, DIST, f"v{VERSION}")
+        (DIST / "DOWNLOADS.md").write_text(text + "\n", "utf-8")
+        print(f"All {len(names)} files are ready. Checksums: {release.CHECKSUMS}")
+    elif missing and sys.platform != "win32":
+        print("The installers for Windows are made only on Windows.")
+    for name, why in failed.items():
+        print(f"\nNOT BUILT: {name}\n{why}", file=sys.stderr)
+    return int(bool(failed))
+
+
 def open_path(path: Path) -> None:
     if sys.platform == "darwin":
         run("open", path)
@@ -303,11 +413,12 @@ ACTIONS = {
     "dev": "open the window from the sources",
     "cli": "console version from the sources, results go to build",
     "build": "every file for this system, into build",
+    "all": "every file for Windows, Linux and macOS; or: all windows linux macos",
     "local": "build and open the installer",
     "run": "open the finished program without building",
     "start": "build and open the finished program",
     "universal": "macOS: join the archives of both processors from build",
-    "windows-programs": "Linux: compile the Windows programs with MinGW",
+    "windows-programs": "Linux: compile the programs for every Windows",
     "windows-package": "Windows: installer and archive from those programs",
     "check": "formatting, Clippy and tests",
     "test": "tests only",
@@ -320,7 +431,13 @@ ACTIONS = {
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", nargs="?", default="help", choices=ACTIONS)
+    parser.add_argument("systems", nargs="*", help="only for all: windows linux macos")
     args = parser.parse_args()
+    if args.action == "all":
+        known = ["windows", "linux", "macos"]
+        if unknown := set(args.systems) - set(known):
+            raise ValueError(f"Unknown system: {', '.join(sorted(unknown))}")
+        return build_all(args.systems or known)
     if args.action == "help":
         print(f"{NAME} {VERSION}\n")
         for action, meaning in ACTIONS.items():
@@ -334,12 +451,33 @@ def main() -> int:
     if args.action == "doctor":
         return doctor()
     if args.action == "windows-programs":
-        print("Programs:", windows.windows_programs(CONFIG["windows_target"]))
+        if Path(sys.prefix).resolve() != cross.TOOLS.resolve():
+            command = [
+                str(cross.python()),
+                "-B",
+                str(Path(__file__).resolve()),
+                args.action,
+            ]
+            return subprocess.call(command, cwd=APP)
+        targets = [target for target in cross.TARGETS if target.system == "windows"]
+        environment, failed = cross.prepare(targets)
+        if failed:
+            raise ValueError("; ".join(failed.values()))
+        for target in targets:
+            print(
+                "Programs:",
+                windows.save_programs(
+                    target.label, *cross.compile_for(target, environment)
+                ),
+            )
         return 0
     if args.action == "windows-package":
         if sys.platform != "win32":
             raise ValueError("The installer is made on Windows")
-        package(windows.windows_prepared, CONFIG["windows_target"])
+        for label in windows.ARCHITECTURES:
+            package(
+                lambda stage, label=label: windows.windows_prepared(stage, label), label
+            )
         return 0
     if args.action in ("check", "test", "lint", "fmt", "fmt-check"):
         checks = {
@@ -390,7 +528,7 @@ def main() -> int:
     if args.action in ("build", "local", "start", "universal"):
         if sys.platform == "darwin" and Path(sys.prefix) != TOOLS:
             if not TOOL_PYTHON.is_file():
-                raise ValueError("Run setup first to prepare project-only DMG tools")
+                setup()
             return subprocess.call(
                 [str(TOOL_PYTHON), str(Path(__file__).resolve()), args.action], cwd=APP
             )
@@ -416,7 +554,8 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except subprocess.CalledProcessError as error:
-        if error.stderr:
+        # The output of Cargo is already on the screen.
+        if error.stderr and "cargo" not in str(error.cmd):
             print(error.stderr, file=sys.stderr)
         if error.stdout:
             for line in error.stdout.splitlines():

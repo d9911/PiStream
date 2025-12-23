@@ -53,7 +53,13 @@ class ReleaseTest(unittest.TestCase):
         latest = json.loads((folder / "latest.json").read_text())
         self.assertEqual(latest["version"], version)
         # Programs of version 0.3.0 ask for these five names.
-        for system in ("macos-aarch64", "macos-x86_64", "windows-x86_64"):
+        for system in (
+            "macos-aarch64",
+            "macos-x86_64",
+            "windows-x86_64",
+            "windows-aarch64",
+            "windows-x86",
+        ):
             self.assertIn(system, latest["files"])
         self.assertTrue(latest["files"]["linux-x86_64"]["name"].endswith("_amd64.deb"))
         self.assertTrue(latest["files"]["linux-aarch64"]["name"].endswith("_arm64.deb"))

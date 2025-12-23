@@ -1,12 +1,18 @@
-# Installs the program silently, computes 1000 digits with it and removes it.
-param([Parameter(Mandatory)][string]$Folder)
+# Installs the program silently, computes 1000 digits with it, updates and removes it.
+param([Parameter(Mandatory)][string]$Folder, [string]$Processor = 'x86_64')
 $ErrorActionPreference = 'Stop'
-$setup = Get-Item (Join-Path $Folder '*-setup.exe')
+$setup = Get-Item (Join-Path $Folder "*-windows-$Processor-setup.exe")
 $place = Join-Path ([IO.Path]::GetTempPath()) 'PiStreamTerminal-test'
 $work = New-Item -ItemType Directory -Force (Join-Path ([IO.Path]::GetTempPath()) 'pistream-smoke')
 
-$install = Start-Process $setup.FullName -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$place"
-if ($install.ExitCode -ne 0) { throw "The installer failed: $($install.ExitCode)" }
+function Install-Program([string[]]$Options) {
+    $install = Start-Process $setup.FullName -Wait -PassThru -ArgumentList (@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') + $Options)
+    if ($install.ExitCode -ne 0) { throw "The installer failed: $($install.ExitCode)" }
+}
+
+Install-Program "/DIR=$place"
+# Nobody read the terms during a silent installation, so nobody accepted them.
+if (Test-Path "$env:LOCALAPPDATA\PiStreamTerminal\accepted-terms") { throw 'The terms were accepted without a question' }
 foreach ($name in 'PiStreamTerminal.exe', 'pistream-cli.exe', 'LICENSE') {
     if (-not (Test-Path (Join-Path $place $name))) { throw "$name is not installed" }
 }
@@ -21,6 +27,16 @@ try {
     Pop-Location
 }
 
+# The program updates itself this way: the old copy is found and replaced, then opened again.
+$program = Join-Path $place 'PiStreamTerminal.exe'
+Set-Content $program 'old version'
+Install-Program '/UPDATE=yes'
+if ((Get-Item $program).Length -lt 1MB) { throw 'The update did not replace the program' }
+Start-Sleep -Seconds 3
+$opened = Get-Process PiStreamTerminal -ErrorAction SilentlyContinue
+Write-Output "Opened after the update: $([bool]$opened)"
+if ($opened) { $opened | Stop-Process -Force; Start-Sleep -Seconds 1 }
+
 $remove = Start-Process (Join-Path $place 'unins000.exe') -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
 if ($remove.ExitCode -ne 0) { throw "Removal failed: $($remove.ExitCode)" }
 # The uninstaller finishes in a copy of itself a moment later.
@@ -29,4 +45,4 @@ foreach ($attempt in 1..20) {
     Start-Sleep -Milliseconds 500
 }
 if (Test-Path (Join-Path $place 'PiStreamTerminal.exe')) { throw 'The program is still installed' }
-Write-Output 'OK: installed, computed 1000 digits, removed.'
+Write-Output 'OK: installed, computed 1000 digits, updated, removed.'
