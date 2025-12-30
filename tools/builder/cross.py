@@ -47,6 +47,7 @@ TOOLS = CROSS / "tools"
 PROGRAMS = CROSS / "bin"
 NATIVE = CROSS / "native"
 LOGS = CROSS / "logs"
+TEMPORARY = CROSS / "temporary"
 REQUIREMENTS = PACKAGING / "cross.txt"
 WINDOWS = os.name == "nt"
 EXE = ".exe" if WINDOWS else ""
@@ -104,6 +105,7 @@ def environment() -> dict[str, str]:
         PISTREAM_ZIGBUILD=str(Path(sys.executable).with_name("cargo-zigbuild" + EXE)),
         PISTREAM_NM=str(own / f"llvm-nm{EXE}"),
         PISTREAM_LLD=str(own / f"rust-lld{EXE}"),
+        PISTREAM_TEMP=str(TEMPORARY),
         GMP_MPFR_SYS_CACHE=str(NATIVE),
     )
     # A compiler chosen for this computer must not build for another one.
@@ -330,7 +332,7 @@ CROSS_FEATURE = ("--features", "cross")
 
 def prepare(targets: list[Target]) -> tuple[dict[str, str], dict[str, str]]:
     """Everything that the programs need. Returns the environment and the failures of GMP."""
-    CROSS.mkdir(parents=True, exist_ok=True)
+    TEMPORARY.mkdir(parents=True, exist_ok=True)
     add_rust_targets(targets)
     run(CARGO, "fetch", "--locked", cwd=APP)
     selected = environment()

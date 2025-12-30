@@ -106,6 +106,11 @@ fn main() -> ExitCode {
             command.args(["zig", tool, "--"]).args(env::args().skip(1));
         }
     }
+    // MSYS2 can pass on a temporary folder that does not exist, and Zig needs one for macOS.
+    let folder = variable("PISTREAM_TEMP");
+    for name in ["TMP", "TEMP", "TMPDIR"] {
+        command.env(name, &folder);
+    }
     let status = command.status().unwrap_or_else(|error| panic!("{command:?}: {error}"));
     status.code().map_or(ExitCode::FAILURE, |code| ExitCode::from(code as u8))
 }

@@ -203,6 +203,9 @@ function Start-Application([string]$Name) {
 
 try {
     $env:PYTHONUTF8 = '1'
+    # Messages of MSYS2 in English; in other languages this window shows them as broken letters.
+    $env:LC_ALL = 'C'
+    $env:LANGUAGE = 'en'
     Update-Path
     if ($Action -eq 'start') { Start-Application 'PiStreamTerminal'; exit 0 }
     if ($Action -eq 'console') { Start-Application 'pistream-cli'; exit $LASTEXITCODE }
