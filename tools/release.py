@@ -44,43 +44,61 @@ FILES = (
             ("Windows 10, 32-bit", "x86", "windows-x86"),
         )
         for end, about, key in (
-            ("-setup.exe", "installer", update),
+            ("-setup.exe", "**installer**", update),
             (".exe", "one file, no installation", None),
             (".zip", "window and console version, no installation", None),
         )
     ),
     *(
         File(
-            f"🍎 macOS 11+, {computer}",
+            f"🍎 macOS 11+, {system}",
             f"PiStreamTerminal-{{}}-macos-{label}.{end}",
             about,
             key,
         )
-        for computer, label, update in (
-            ("Apple silicon", "arm64", "macos-aarch64"),
+        for system, label, update in (
+            ("Apple silicon: M1 and newer", "arm64", "macos-aarch64"),
             ("Intel", "x86_64", "macos-x86_64"),
             ("both processors", "universal", None),
         )
         for end, about, key in (
-            ("dmg", "disk image", update),
+            ("pkg", "**installer**", None),
+            ("dmg", "disk image: drag the program to Applications", update),
             ("zip", "application in an archive", None),
         )
     ),
     *(
-        File(f"🐧 Linux, {computer}", name, about, f"linux-{label}{kind}")
-        for computer, label, debian in (
+        File(f"🐧 Linux, {system}", name, about, f"linux-{label}{kind}")
+        for system, label, debian in (
             ("Intel and AMD", "x86_64", "amd64"),
             ("ARM64", "aarch64", "arm64"),
         )
         for name, about, kind in (
             (
+                f"PiStreamTerminal-{{}}-linux-{label}-setup.run",
+                "**installer** for any system, without administrator rights",
+                "-setup",
+            ),
+            (
+                f"pistreamterminal_{{}}_{debian}.deb",
+                "**installer** for Ubuntu, Debian, Mint",
+                "",
+            ),
+            (
+                f"PiStreamTerminal-{{}}-linux-{label}.rpm",
+                "**installer** for Fedora",
+                "-rpm",
+            ),
+            (
+                f"PiStreamTerminal-{{}}-linux-{label}.pkg.tar.zst",
+                "**installer** for Arch Linux",
+                "-arch",
+            ),
+            (
                 f"PiStreamTerminal-{{}}-linux-{label}.AppImage",
-                "any system, one file",
+                "any system, one file, no installation",
                 "-appimage",
             ),
-            (f"pistreamterminal_{{}}_{debian}.deb", "Ubuntu, Debian, Mint", ""),
-            (f"PiStreamTerminal-{{}}-linux-{label}.rpm", "Fedora", "-rpm"),
-            (f"PiStreamTerminal-{{}}-linux-{label}.pkg.tar.zst", "Arch Linux", "-arch"),
             (
                 f"PiStreamTerminal-{{}}-linux-{label}.tar.gz",
                 "archive, no installation",
@@ -89,6 +107,19 @@ FILES = (
         )
     ),
 )
+PORTABLE = (".zip", ".AppImage", ".tar.gz", "-x86_64.exe", "-arm64.exe", "-x86.exe")
+# {name of a file: its folder in build}
+FOLDERS = {
+    file.name: "portable" if file.name.endswith(PORTABLE) else "installers"
+    for file in FILES
+}
+
+
+def locate(folder: Path, file: File, version: str) -> Path:
+    """GitHub keeps all files together, build has two folders."""
+    name = file.name.format(version)
+    own = folder / FOLDERS[file.name] / name
+    return own if own.is_file() else folder / name
 
 
 def current(root: Path) -> str:
@@ -157,7 +188,7 @@ def manifest(root: Path, folder: Path, tag: str) -> None:
     version = tagged(root, tag)
     updates = {}
     for file in FILES:
-        path = folder / file.name.format(version)
+        path = locate(folder, file, version)
         if not path.is_file():
             raise ValueError(f"File is missing: {path.name}")
         if file.update:
@@ -180,7 +211,7 @@ def notes(root: Path, folder: Path, tag: str) -> str:
     rows = []
     for file in FILES:
         name = file.name.format(version)
-        size = (folder / name).stat().st_size / 1_000_000
+        size = locate(folder, file, version).stat().st_size / 1_000_000
         rows.append(
             f"| {file.system} | [{name}]({DOWNLOADS}/{tag}/{name}) | {file.about} | {size:.1f} MB |"
         )

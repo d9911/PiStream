@@ -9,13 +9,9 @@ import platform
 import shutil
 import subprocess
 import sys
-import tempfile
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
-import release
-from builder import cross, linux, macos, windows
+from builder import cross, everything, linux, macos, output, report, windows
 from builder.common import (
     APP,
     BIN,
@@ -33,7 +29,6 @@ from builder.common import (
     run,
 )
 from builder.compile import cargo_environment, compile_release
-from builder.macos_image import mac_packages
 
 TESTS = ROOT / "tools/tests"
 HINTS = {
@@ -146,118 +141,6 @@ def setup() -> None:
     print("The parts of the project are ready. Checking the tools of the system:")
 
 
-def require_closed() -> None:
-    if sys.platform == "darwin":
-        processes = run(
-            "/bin/ps", "-axo", "comm=", capture_output=True, text=True
-        ).stdout.splitlines()
-        if any(line.strip().startswith(str(DIST) + "/") for line in processes):
-            raise ValueError(
-                f"Close the generated {NAME} application before rebuilding. No process was stopped."
-            )
-    elif sys.platform == "win32":
-        run(
-            "powershell.exe",
-            "-NoProfile",
-            "-Command",
-            f"if (Get-Process -Name {','.join(repr(name) for name in [BIN, *CONFIG.get('cli_binaries', [])])} -ErrorAction SilentlyContinue) {{ Write-Error 'Close {NAME} before rebuilding'; exit 1 }}",
-        )
-    else:
-        for entry in Path("/proc").glob("[0-9]*/exe"):
-            try:
-                if entry.resolve().is_relative_to(DIST):
-                    raise ValueError(
-                        f"Close {NAME} before rebuilding. No process was stopped."
-                    )
-            except (OSError, RuntimeError):
-                continue
-
-
-def promote(
-    stage: Path, application: Path | None, installers: list[Path], target: str
-) -> None:
-    if not application:
-        replace(stage, installers)
-        return
-    manifest = stage / "package.json"
-    manifest.write_text(
-        json.dumps(
-            {
-                "name": NAME,
-                "version": VERSION,
-                "target": target,
-                "host": platform.platform(),
-                "application": application.name,
-                "installers": [path.name for path in installers],
-            },
-            indent=2,
-        )
-        + "\n"
-    )
-    replace(stage, [application, *installers, manifest])
-
-
-def replace(stage: Path, outputs: list[Path]) -> None:
-    """Move finished files to build. After an error the previous ones are put back."""
-    # Validate every destination before replacing even the first output.
-    for source in outputs:
-        if (DIST / source.name).is_symlink():
-            raise ValueError(
-                "Refusing to replace an output symlink; previous packages preserved"
-            )
-    require_closed()
-    backup = stage / "previous-release"
-    backup.mkdir()
-    saved: list[tuple[Path, Path]] = []
-    moved: list[Path] = []
-    try:
-        for source in outputs:
-            destination = DIST / source.name
-            if destination.exists():
-                previous = backup / source.name
-                destination.rename(previous)
-                saved.append((previous, destination))
-            source.rename(destination)
-            moved.append(destination)
-    except BaseException:
-        for destination in reversed(moved):
-            destination.rename(stage / ("incomplete-" + destination.name))
-        for previous, destination in reversed(saved):
-            previous.rename(destination)
-        raise
-
-
-def package(
-    create: Callable[[Path], tuple[Path | None, list[Path]]], target: str
-) -> Path:
-    """Build in a temporary folder and replace the finished files only when all of them are ready."""
-    if WORK.is_symlink() or DIST.is_symlink():
-        raise ValueError("The build folders must be ordinary project directories")
-    require_closed()
-    WORK.mkdir(parents=True, exist_ok=True)
-    DIST.mkdir(exist_ok=True)
-    with (WORK / "package.lock").open("a+b") as lock:
-        if os.name == "nt":
-            msvcrt: Any = __import__("msvcrt")
-            lock.write(b"0")
-            lock.flush()
-            lock.seek(0)
-            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-
-            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        with tempfile.TemporaryDirectory(prefix="package-", dir=WORK) as directory:
-            stage = Path(directory)
-            application, installers = create(stage)
-            if not installers or not all(path.is_file() for path in installers):
-                raise ValueError("Installer missing; previous output preserved")
-            promote(stage, application, installers, target)
-    for installer in installers:
-        print("Package:", DIST / installer.name)
-    return DIST / installers[0].name
-
-
 def build() -> Path:
     if doctor():
         raise ValueError("Resolve doctor diagnostics before building.")
@@ -278,109 +161,18 @@ def build() -> Path:
         )
         return packager(stage, artifacts, packages, label)
 
-    return package(create, target)
+    files = output.package(create, target)
+    for path in files:
+        print("Ready:", path)
+    return files[0]
 
 
-def build_all(systems: list[str]) -> int:
-    """Every file of a release that this computer can make. One system does not stop another."""
-    if Path(sys.prefix).resolve() != cross.TOOLS.resolve():
-        # Continue in the Python that has Zig and the packaging tools.
-        command = [
-            str(cross.python()),
-            "-B",
-            str(Path(__file__).resolve()),
-            "all",
-            *systems,
-        ]
-        return subprocess.call(command, cwd=APP)
-    targets = [target for target in cross.TARGETS if target.system in systems]
-    environment, failed = cross.prepare(targets)
-    for system in systems:
-        artifacts, packages = {}, set()
-        for target in targets:
-            if target.system != system or target.rust in failed:
-                continue
-            print(f"\nCompiling for {system}, {target.label}...", flush=True)
-            try:
-                programs, used = cross.compile_for(target, environment)
-                artifacts[target.label] = programs
-                packages |= used
-                if system != "macos":
-                    maker = (
-                        linux.linux_package
-                        if system == "linux"
-                        else windows.windows_package
-                    )
-                    pack(maker, programs, used, target)
-            except (OSError, ValueError, subprocess.CalledProcessError) as error:
-                failed[target.rust] = reason(error)
-                print(f"FAILED: {target.rust}: {failed[target.rust]}", flush=True)
-        if system == "macos" and artifacts:
-            try:
-                pack_for_macos(artifacts, packages)
-            except (OSError, ValueError) as error:
-                failed["macOS packages"] = reason(error)
-    return summary(failed)
-
-
-def pack(
-    maker: Callable[..., tuple[Path, list[Path]]],
-    programs: dict[str, Path],
-    packages: set[str],
-    target: cross.Target,
-) -> None:
-    def create(stage: Path) -> tuple[Path | None, list[Path]]:
-        application, installers = maker(stage, programs, packages, target.label)
-        # The unpacked program stays in build only for this computer.
-        machine = {"amd64": "x86_64", "arm64": "aarch64"}.get(
-            platform.machine().lower(), platform.machine().lower()
-        )
-        own = {"win32": "windows", "linux": "linux"}.get(sys.platform) == target.system
-        same = target.rust.partition("-")[0] == machine
-        return application if own and same else None, installers
-
-    package(create, target.rust)
-
-
-def pack_for_macos(artifacts: dict[str, dict[str, Path]], packages: set[str]) -> None:
-    def create(stage: Path) -> tuple[Path | None, list[Path]]:
-        return None, mac_packages(stage, artifacts, packages)
-
-    package(create, "macos")
-
-
-def reason(error: Exception) -> str:
-    """The first lines that say what went wrong, without the long command of the linker."""
-    output = getattr(error, "stderr", None) or str(error)
-    lines = [line.strip() for line in str(output).splitlines()]
-    found = [line for line in lines if "error" in line.lower()] or lines[-3:]
-    return "\n".join(line[:300] for line in found[:3])
-
-
-def summary(failed: dict[str, str]) -> int:
-    """The table of all files; with a complete set also checksums and the text for a release."""
-    print("\nFiles in build:")
-    names = [file.name.format(VERSION) for file in release.FILES]
-    missing = [name for name in names if not (DIST / name).is_file()]
-    for name in names:
-        path = DIST / name
-        size = (
-            f"{path.stat().st_size / 1_000_000:6.1f} MB"
-            if path.is_file()
-            else "  missing"
-        )
-        print(f"  {size}  {name}")
-    if not missing and not failed:
-        lines = [f"{release.digest(DIST / name)}  {name}\n" for name in names]
-        (DIST / release.CHECKSUMS).write_text("".join(lines), "utf-8")
-        text = release.notes(ROOT, DIST, f"v{VERSION}")
-        (DIST / "DOWNLOADS.md").write_text(text + "\n", "utf-8")
-        print(f"All {len(names)} files are ready. Checksums: {release.CHECKSUMS}")
-    elif missing and sys.platform != "win32":
-        print("The installers for Windows are made only on Windows.")
-    for name, why in failed.items():
-        print(f"\nNOT BUILT: {name}\n{why}", file=sys.stderr)
-    return int(bool(failed))
+def in_tools(*arguments: str) -> int | None:
+    """Start the action again in the Python that has Zig and the packaging tools."""
+    if Path(sys.prefix).resolve() == cross.TOOLS.resolve():
+        return None
+    command = [str(cross.python()), "-B", str(Path(__file__).resolve()), *arguments]
+    return subprocess.call(command, cwd=APP)
 
 
 def open_path(path: Path) -> None:
@@ -433,11 +225,14 @@ def main() -> int:
     parser.add_argument("action", nargs="?", default="help", choices=ACTIONS)
     parser.add_argument("systems", nargs="*", help="only for all: windows linux macos")
     args = parser.parse_args()
+    if args.action in ("all", "build", "local", "start"):
+        report.begin()
     if args.action == "all":
-        known = ["windows", "linux", "macos"]
-        if unknown := set(args.systems) - set(known):
+        if unknown := set(args.systems) - set(everything.SYSTEMS):
             raise ValueError(f"Unknown system: {', '.join(sorted(unknown))}")
-        return build_all(args.systems or known)
+        if (code := in_tools("all", *args.systems)) is not None:
+            return code
+        return everything.build(args.systems or list(everything.SYSTEMS))
     if args.action == "help":
         print(f"{NAME} {VERSION}\n")
         for action, meaning in ACTIONS.items():
@@ -451,14 +246,8 @@ def main() -> int:
     if args.action == "doctor":
         return doctor()
     if args.action == "windows-programs":
-        if Path(sys.prefix).resolve() != cross.TOOLS.resolve():
-            command = [
-                str(cross.python()),
-                "-B",
-                str(Path(__file__).resolve()),
-                args.action,
-            ]
-            return subprocess.call(command, cwd=APP)
+        if (code := in_tools(args.action)) is not None:
+            return code
         targets = [target for target in cross.TARGETS if target.system == "windows"]
         environment, failed = cross.prepare(targets)
         if failed:
@@ -475,15 +264,15 @@ def main() -> int:
         if sys.platform != "win32":
             raise ValueError("The installer is made on Windows")
         for label in windows.ARCHITECTURES:
-            package(
+            output.package(
                 lambda stage, label=label: windows.windows_prepared(stage, label), label
             )
         return 0
     if args.action in ("check", "test", "lint", "fmt", "fmt-check"):
-        checks = {
+        checks: dict[str, list[list[str]]] = {
             "test": [
                 [CARGO, "test", "--locked"],
-                [sys.executable, "-m", "unittest", "discover", "-s", TESTS],
+                [sys.executable, "-m", "unittest", "discover", "-s", str(TESTS)],
             ],
             "lint": [
                 [
@@ -535,7 +324,7 @@ def main() -> int:
         if args.action == "universal":
             if sys.platform != "darwin":
                 raise ValueError("The universal application is joined on macOS")
-            package(
+            output.package(
                 lambda stage: macos.universal_package(stage, DIST),
                 "universal-apple-darwin",
             )

@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from . import macos_pkg
 from .common import APP, BIN, CONFIG, NAME, PACKAGING, VERSION, public_resources
 
 ARM64, X86_64 = 0x0100000C, 0x01000007
@@ -382,7 +383,14 @@ def mac_packages(
             name: {cpu: s[cpu] for cpu in processors} for name, s in programs.items()
         }
         files = application(chosen, resources)
-        for suffix, data in (("dmg", image(files)), ("zip", archive(files))):
+        contents = {
+            f"Contents/{name}": (data, mode(name)) for name, data in files.items()
+        }
+        for suffix, data in (
+            ("pkg", macos_pkg.package(contents, macos_pkg.HOSTS[label])),
+            ("dmg", image(files)),
+            ("zip", archive(files)),
+        ):
             made.append(stage / f"{NAME}-{VERSION}-macos-{label}.{suffix}")
             made[-1].write_bytes(data)
     shutil.rmtree(resources)

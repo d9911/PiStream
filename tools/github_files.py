@@ -12,6 +12,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from builder import output
+
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 REPOSITORY = "d9911/PiStream"
@@ -63,8 +65,10 @@ def main() -> None:
             if path.is_file()
         )
         for path in files:
-            shutil.move(path, BUILD / path.name)
-            print("Saved: build/" + path.name)
+            target = output.place(path.name)
+            target.parent.mkdir(exist_ok=True)
+            shutil.move(path, target)
+            print("Saved:", target.relative_to(ROOT))
     if finished.returncode:
         raise ValueError("Some builds failed. The address above shows the reason.")
     if not files:

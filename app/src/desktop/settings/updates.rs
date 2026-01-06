@@ -194,7 +194,7 @@ impl App {
             install::Way::WindowsUpdate => t.way_windows,
             install::Way::WindowsInstaller => t.way_portable,
             install::Way::MacImage => t.way_mac,
-            install::Way::AppImage(_) => t.way_appimage,
+            install::Way::AppImage(_) | install::Way::LinuxSetup(_) => t.way_appimage,
             install::Way::LinuxCommand => t.way_command,
         });
         if way == install::Way::LinuxCommand {
@@ -207,7 +207,9 @@ impl App {
         }
         ui.label(t.history_lost);
         let title = match way {
-            install::Way::WindowsUpdate | install::Way::AppImage(_) => t.update_now,
+            install::Way::WindowsUpdate
+            | install::Way::AppImage(_)
+            | install::Way::LinuxSetup(_) => t.update_now,
             _ => t.install_now,
         };
         if ui

@@ -10,13 +10,14 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import venv
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import NamedTuple
 
-from . import macos_sdk
-from .common import APP, CARGO, PACKAGING, WORK, run
+from . import macos_sdk, report
+from .common import CARGO, PACKAGING, WORK, run
 from .compile import compile_release
 
 
@@ -54,6 +55,10 @@ EXE = ".exe" if WINDOWS else ""
 RUSTC = os.environ.get("RUSTC", "rustc")
 
 
+# What is compiled at the moment, for the screen.
+NOW: dict[str, str] = {}
+
+
 def python() -> Path:
     """Python with the tools for building. They are downloaded once, 110 MB."""
     program = TOOLS / ("Scripts/python.exe" if WINDOWS else "bin/python")
@@ -62,9 +67,7 @@ def python() -> Path:
     if not (
         program.is_file() and ready.is_file() and ready.read_text("utf-8") == wanted
     ):
-        print(
-            "Downloading Zig and the packaging tools, about 110 MB, once...", flush=True
-        )
+        report.step("Downloading Zig and the packaging tools, about 110 MB, only once")
         venv.create(TOOLS, with_pip=True, clear=True)
         run(
             *(
@@ -96,7 +99,7 @@ def environment() -> dict[str, str]:
     )
     own = Path(rust("--print", "sysroot")) / "lib/rustlib" / host / "bin"
     if not (own / f"llvm-nm{EXE}").is_file():
-        run("rustup", "component", "add", "llvm-tools")
+        report.quiet("rustup", "component", "add", "llvm-tools")
     zig = Path(ziglang.__file__).with_name("zig" + EXE)
     result = dict(
         os.environ,
@@ -119,7 +122,7 @@ def programs(targets: list[Target]) -> None:
     source = Path(__file__).with_name("cross_tool.rs")
     PROGRAMS.mkdir(parents=True, exist_ok=True)
     tool = CROSS / f"cross-tool{EXE}"
-    run(RUSTC, "--edition", "2021", "-O", "-o", tool, source)
+    report.quiet(RUSTC, "--edition", "2021", "-O", "-o", tool, source)
     names = [
         f"{target.gnu}-{part}"
         for target in targets
@@ -138,7 +141,7 @@ def add_rust_targets(targets: list[Target]) -> None:
         if not Path(rust("--print", "target-libdir", "--target", target.rust)).is_dir()
     ]
     if missing:
-        run("rustup", "target", "add", *missing)
+        report.quiet("rustup", "target", "add", *missing, status="downloading")
 
 
 def source_of_gmp(selected: dict[str, str]) -> tuple[Path, str]:
@@ -180,13 +183,18 @@ def native_libraries(targets: list[Target], selected: dict[str, str]) -> dict[st
     LOGS.mkdir(parents=True, exist_ok=True)
     cores = os.cpu_count() or 2
     workers = max(1, min(len(missing), cores // 2))
-    print(
+    report.step(
         f"Compiling GMP, MPFR and MPC for {len(missing)} systems. "
-        "This is the longest step, but it is done only once.",
-        flush=True,
+        "This is the longest step, and it is done only once"
     )
-    failed = {}
-    with ThreadPoolExecutor(workers) as pool:
+    started = time.monotonic()
+    failed: dict[str, str] = {}
+    ready: list[Target] = []
+
+    def status() -> str:
+        return f"{len(ready)} of {len(missing)} ready, now: {', '.join(sorted(NOW.values()))}"
+
+    with report.Pulse(status), ThreadPoolExecutor(workers) as pool:
         jobs = {
             pool.submit(
                 native_library,
@@ -201,11 +209,15 @@ def native_libraries(targets: list[Target], selected: dict[str, str]) -> dict[st
         for job in as_completed(jobs):
             target = jobs[job]
             error = job.exception()
+            NOW.pop(target.rust, None)
             if error is None:
-                print(f"  ready: {target.rust}", flush=True)
+                ready.append(target)
+                report.say(
+                    f"   {report.clock(started):>6}  ready: {target.system} {target.label}"
+                )
             elif isinstance(error, (OSError, subprocess.CalledProcessError)):
                 failed[target.rust] = f"GMP was not built, see {log_of(target)}"
-                print(f"  FAILED: {target.rust}, {log_of(target)}", flush=True)
+                report.say(f"   {report.clock(started):>6}  FAILED: {target.rust}")
             else:
                 raise error
     return failed
@@ -277,6 +289,7 @@ def native_library(
                     (parent / "ready").mkdir(parents=True)
                     for file in list(ready)[:4]:
                         shutil.copyfile(ready[file], parent / "ready" / file)
+            NOW[target.rust] = f"{name.upper()} for {target.system} {target.label}"
             folder = work / name
             folder.mkdir(parents=True, exist_ok=True)
             configure = " ".join(
@@ -289,6 +302,7 @@ def native_library(
                     *command,
                     cwd=folder,
                     env=environment,
+                    stdin=subprocess.DEVNULL,
                     stdout=log,
                     stderr=subprocess.STDOUT,
                 )
@@ -334,7 +348,7 @@ def prepare(targets: list[Target]) -> tuple[dict[str, str], dict[str, str]]:
     """Everything that the programs need. Returns the environment and the failures of GMP."""
     TEMPORARY.mkdir(parents=True, exist_ok=True)
     add_rust_targets(targets)
-    run(CARGO, "fetch", "--locked", cwd=APP)
+    report.quiet(CARGO, "fetch", "--locked", status="downloading")
     selected = environment()
     programs(targets)
     return selected, native_libraries(targets, selected)

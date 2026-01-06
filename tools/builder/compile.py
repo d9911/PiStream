@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 from collections.abc import Iterator
@@ -13,6 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from . import report
 from .common import APP, BIN, CARGO, CONFIG, WORK, host_target, run
 
 
@@ -149,31 +149,6 @@ def cargo_environment() -> Iterator[dict[str, str]]:
         yield environment
 
 
-def run_and_show(command: list[str], environment: dict[str, str]) -> str:
-    """Show the progress of Cargo at once and return its report about the finished files."""
-    shown = []
-    with tempfile.TemporaryFile("w+", encoding="utf-8") as report:
-        with subprocess.Popen(
-            [str(part) for part in command],
-            cwd=APP,
-            env=environment,
-            stdout=report,
-            stderr=subprocess.PIPE,
-            encoding="utf-8",
-            errors="replace",
-        ) as process:
-            for line in process.stderr or ():
-                print(line, file=sys.stderr, end="", flush=True)
-                shown.append(line)
-        if process.returncode:
-            text = "".join(shown[-200:])
-            raise subprocess.CalledProcessError(
-                process.returncode, command[:2], stderr=text
-            )
-        report.seek(0)
-        return report.read()
-
-
 def compile_release(
     target: str,
     selected_environment: dict[str, str],
@@ -195,10 +170,10 @@ def compile_release(
     binaries = [BIN, *CONFIG.get("cli_binaries", [])]
     for binary in binaries:
         args.extend(["--bin", binary])
-    report = run_and_show(args, environment)
+    output = report.quiet(*args, environment=environment, status="compiling")
     artifacts: dict[str, Path] = {}
     packages: set[str] = set()
-    for line in report.splitlines():
+    for line in output.splitlines():
         try:
             message = json.loads(line)
         except ValueError:

@@ -18,8 +18,18 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from . import rpm as rpm_format
-from . import squashfs, zstd
-from .common import APP, BIN, CONFIG, NAME, ROOT, VERSION, WORK, public_resources
+from . import notice, squashfs, zstd
+from .common import (
+    APP,
+    BIN,
+    CONFIG,
+    NAME,
+    PACKAGING,
+    ROOT,
+    VERSION,
+    WORK,
+    public_resources,
+)
 
 # {path: (content, mode)}
 Tree = dict[str, tuple[bytes, int]]
@@ -131,10 +141,12 @@ def linux_package(
         package_name(label, "rpm"): rpm(files, programs, label, glibc),
         package_name(label, "pkg.tar.zst"): arch(files, programs, label),
         package_name(label, "tar.gz"): archive(files),
+        setup_name(label): setup(files, label),
     }
     for name, data in made.items():
         (stage / name).write_bytes(data)
-    (stage / package_name(label, "AppImage")).chmod(0o755)
+    for name in (package_name(label, "AppImage"), setup_name(label)):
+        (stage / name).chmod(0o755)
     return bundle, [stage / name for name in made]
 
 
@@ -307,6 +319,31 @@ def archive(files: Tree) -> bytes:
     tree = {f"{SLUG}/{name}": entry for name, entry in files.items()}
     tree[f"{SLUG}/{KIND}"] = (b"tar\n", 0o644)
     return gzip.compress(tar(tree), 9)
+
+
+def setup_name(label: str) -> str:
+    return f"{NAME}-{VERSION}-linux-{label}-setup.run"
+
+
+def setup(files: Tree, label: str) -> bytes:
+    """An installer with a wizard: a script and behind it an archive with the program."""
+    uninstall = (PACKAGING / "linux-uninstall.sh").read_bytes()
+    tree: Tree = {
+        **{f"{SLUG}/{name}": entry for name, entry in files.items()},
+        f"{SLUG}/{KIND}": (b"setup\n", 0o644),
+        f"{SLUG}/uninstall.sh": (uninstall, 0o755),
+        f"{SLUG}.desktop": (desktop_entry(BIN).encode(), 0o644),
+        f"{SLUG}.png": (icon(), 0o644),
+    }
+    for language in notice.LANGUAGES:
+        for name in ("before", "after", "labels"):
+            text = notice.part(language, name).encode()
+            tree[f"notice/{language}/{name}"] = (text, 0o644)
+        tree[f"notice/{language}/terms"] = (notice.terms(language).encode(), 0o644)
+    script = (
+        (PACKAGING / "linux-setup.sh").read_text("utf-8").replace("@PROCESSOR@", label)
+    )
+    return script.encode() + gzip.compress(tar(tree), 9)
 
 
 def appimage(files: Tree, label: str, glibc: tuple[int, int]) -> bytes:

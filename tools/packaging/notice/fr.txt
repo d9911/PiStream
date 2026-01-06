@@ -1,0 +1,37 @@
+[before]
+PiStreamTerminal {version} calcule jusqu’à un million de décimales de π sur votre ordinateur.
+
+Ce qui sera installé
+• le programme avec sa fenêtre et la version console pistream-cli
+• une entrée dans le menu des programmes ; une icône sur le bureau seulement si vous la demandez
+• rien d’autre : ni service, ni démarrage avec le système
+
+Bon à savoir
+• Sous Windows et Linux, les droits d’administrateur ne sont pas nécessaires.
+• Le programme fonctionne sans internet. Il ne cherche des mises à jour que si vous appuyez sur le bouton ou activez la recherche automatique dans les réglages.
+• Une version plus ancienne dans le même dossier est remplacée. Vos réglages et résultats enregistrés restent.
+• L’installateur n’a pas de signature payante, le système peut donc avertir d’un développeur inconnu.
+
+[after]
+PiStreamTerminal {version} est installé.
+
+Premiers pas
+1. Ouvrez PiStreamTerminal depuis le menu des programmes.
+2. Choisissez un algorithme et le nombre de décimales, puis appuyez sur « Calculer π ».
+3. Copiez le résultat ou enregistrez-le en .txt.
+
+Ensuite
+• Mises à jour : la roue dentée en haut → Mises à jour → Chercher des mises à jour.
+• Langue et thème : la roue dentée → Apparence.
+• Suppression : comme tout autre programme de votre système. Les résultats enregistrés ne sont pas effacés.
+
+Questions et idées : https://github.com/d9911/PiStream/issues
+
+[labels]
+accept=Acceptez-vous les conditions d’utilisation ?
+folder=Dossier du programme
+installed=Installé dans
+cancelled=L’installation est annulée
+remove=Supprimer PiStreamTerminal de ce dossier ?
+removed=Supprimé
+close=Fermez PiStreamTerminal et réessayez

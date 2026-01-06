@@ -13,7 +13,8 @@ $app = Join-Path $root 'app'
 $target = 'x86_64-pc-windows-gnu'
 # GMP builds only when Rust itself is the GNU version, not the usual MSVC one.
 $toolchain = "stable-$target"
-$packages = 'diffutils', 'm4', 'make', 'mingw-w64-x86_64-gcc'
+# NASM is for the network library in the program for 32-bit Windows.
+$packages = 'diffutils', 'm4', 'make', 'mingw-w64-x86_64-gcc', 'mingw-w64-x86_64-nasm'
 $needs = @{
     start    = 'Rust', 'C tools'
     console  = 'Rust', 'C tools'
@@ -213,7 +214,7 @@ try {
     $python = Initialize-Tools
     $command = @{
         setup    = 'project.py', 'doctor'
-            build    = 'project.py', 'all'
+        build    = 'project.py', 'all'
         check    = 'project.py', 'check'
         download = , 'github_files.py'
         release  = 'release.py', 'bump'

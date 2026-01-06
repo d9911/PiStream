@@ -24,7 +24,7 @@ const GITHUB: Source = Source {
 const MANIFEST_LIMIT: u64 = 64 * 1024;
 /// Written by the packager next to the program. The main installers have no such file.
 const KIND_FILE: &str = "package-kind";
-const INSTALLER_EXTENSIONS: [&str; 7] = [
+const INSTALLER_EXTENSIONS: [&str; 8] = [
     ".dmg",
     ".exe",
     ".deb",
@@ -32,6 +32,7 @@ const INSTALLER_EXTENSIONS: [&str; 7] = [
     ".pkg.tar.zst",
     ".AppImage",
     ".tar.gz",
+    ".run",
 ];
 const INSTALLER_LIMIT: u64 = 300 * 1024 * 1024;
 
