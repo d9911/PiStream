@@ -1,5 +1,5 @@
 [before]
-PiStreamTerminal {version}은 내 컴퓨터에서 π를 최대 백만 자리까지 계산합니다.
+PiStreamTerminal {version}은 내 컴퓨터에서 π를 최대 천만 자리까지 계산합니다.
 
 설치되는 것
 • 창이 있는 프로그램과 콘솔 버전 pistream-cli

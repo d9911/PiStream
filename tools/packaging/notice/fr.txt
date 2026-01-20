@@ -1,5 +1,5 @@
 [before]
-PiStreamTerminal {version} calcule jusqu’à un million de décimales de π sur votre ordinateur.
+PiStreamTerminal {version} calcule jusqu’à dix millions de décimales de π sur votre ordinateur.
 
 Ce qui sera installé
 • le programme avec sa fenêtre et la version console pistream-cli

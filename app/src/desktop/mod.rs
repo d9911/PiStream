@@ -1,6 +1,8 @@
 pub mod appearance;
+mod explore;
 mod folder;
 mod fonts;
+mod history;
 mod icons;
 pub mod install;
 mod language;
@@ -11,11 +13,13 @@ mod terms;
 mod update;
 
 use crate::{
-    calculation::{self, Cancellation, Problem},
+    calculation::{self, Cancellation, Number, Problem},
     Algorithm,
 };
 use appearance::{grouped, primary, Palette};
 use eframe::egui::{self, Align, FontId, Layout, RichText, Stroke};
+use explore::Explore;
+use history::{History, Record};
 use icons::Icon;
 use language::{Language, Message, Texts};
 use preferences::Preferences;
@@ -56,13 +60,15 @@ fn digits_count(t: &Texts, digits: usize) -> String {
         .with("digits", grouped(digits))
         .text(t)
 }
-fn explain(problem: Problem) -> Message {
-    Message::new(match problem {
+fn explain(problem: Problem, algorithm: Algorithm) -> Message {
+    let limit = grouped(calculation::desktop_limit(algorithm));
+    let text: fn(&Texts) -> &'static str = match problem {
         Problem::Stopped => |t| t.status_stopped,
         Problem::NotANumber => |t| t.error_number,
         Problem::OutOfRange | Problem::TooLarge => |t| t.error_range,
         Problem::ConsoleOnly | Problem::NoResult => |t| t.error_result,
-    })
+    };
+    Message::new(text).with("limit", limit)
 }
 fn seconds(t: &Texts, value: f64, decimals: usize) -> String {
     Message::new(|t| t.seconds)
@@ -70,14 +76,6 @@ fn seconds(t: &Texts, value: f64, decimals: usize) -> String {
         .text(t)
 }
 
-#[derive(Clone)]
-struct Record {
-    algorithm: Algorithm,
-    digits: usize,
-    result: String,
-    elapsed: Duration,
-    time: String,
-}
 struct Session {
     rx: Receiver<Result<Record, Message>>,
     cancel: Arc<Cancellation>,
@@ -91,6 +89,7 @@ impl Drop for Session {
 #[derive(PartialEq, Eq, Clone, Copy)]
 enum Tab {
     Calculate,
+    Explore,
     History,
 }
 
@@ -105,8 +104,10 @@ pub struct App {
     algorithm: Algorithm,
     digits: String,
     session: Option<Session>,
-    current: Option<Arc<Record>>,
-    history: Vec<Arc<Record>>,
+    /// The result on the screen; its digits are always there.
+    current: Option<Record>,
+    history: History,
+    explore: Explore,
     status: Message,
     error: Option<Message>,
     help: bool,
@@ -146,7 +147,8 @@ impl App {
             digits: "1000".into(),
             session: None,
             current: None,
-            history: Vec::new(),
+            history: History::load(),
+            explore: Explore::default(),
             status: Message::new(|t| t.ready),
             error: None,
             help: false,
@@ -163,10 +165,13 @@ impl App {
         if self.session.is_some() {
             return;
         }
-        let digits = match calculation::parse_digits(&self.digits) {
+        let digits = match calculation::parse_digits(
+            &self.digits,
+            calculation::desktop_limit(self.algorithm),
+        ) {
             Ok(d) => d,
             Err(e) => {
-                self.error = Some(explain(e));
+                self.error = Some(explain(e, self.algorithm));
                 return;
             }
         };
@@ -180,17 +185,11 @@ impl App {
             .name("pistream-calculation".into())
             .spawn(move || {
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    calculation::compute_default(algorithm, digits, &token)
+                    calculation::compute_number(algorithm, digits, &token)
                 }))
                 .map_err(|_| Message::new(|t| t.error_crash))
-                .and_then(|r| r.map_err(explain))
-                .map(|result| Record {
-                    algorithm,
-                    digits,
-                    result,
-                    elapsed: started.elapsed(),
-                    time: chrono::Local::now().format("%H:%M:%S").to_string(),
-                });
+                .and_then(|r| r.map_err(|problem| explain(problem, algorithm)))
+                .map(|number| Record::new(algorithm, digits, started.elapsed(), number));
                 let _ = tx.send(result);
                 ctx.request_repaint();
             });
@@ -228,10 +227,8 @@ impl App {
                     self.status = Message::new(|t| t.status_done)
                         .with("digits", grouped(record.digits))
                         .with("seconds", format!("{:.3}", record.elapsed.as_secs_f64()));
-                    let record = Arc::new(record);
-                    self.current = Some(Arc::clone(&record));
-                    self.history.insert(0, record);
-                    self.history.truncate(12);
+                    self.current = Some(record.clone());
+                    self.remember(record);
                     self.error = None;
                 }
                 Err(e) => {
@@ -247,18 +244,22 @@ impl App {
             self.status = Message::new(|t| t.status_stopping);
         }
     }
+    fn shown_number(&self) -> Option<(usize, Arc<Number>)> {
+        let record = self.current.as_ref()?;
+        Some((record.digits, record.number.clone()?))
+    }
     fn save(&mut self) {
-        let Some(record) = &self.current else {
+        let Some((digits, number)) = self.shown_number() else {
             return;
         };
         let t = self.language.texts();
         if let Some(path) = rfd::FileDialog::new()
             .set_title(t.save_title)
-            .set_file_name(format!("pi-{}-digits.txt", record.digits))
+            .set_file_name(format!("pi-{digits}-digits.txt"))
             .add_filter(t.text_file, &["txt"])
             .save_file()
         {
-            match std::fs::write(&path, format!("{}\n", record.result)) {
+            match std::fs::write(&path, format!("{}\n", number.rounded)) {
                 Ok(()) => {
                     self.status = Message::new(|t| t.status_saved).with("path", path.display())
                 }
@@ -293,6 +294,7 @@ impl App {
                 ui.horizontal(|ui| {
                     for (tab, label) in [
                         (Tab::Calculate, t.tab_calculate),
+                        (Tab::Explore, t.tab_explore),
                         (Tab::History, t.tab_history),
                     ] {
                         let selected = self.tab == tab && !self.settings;
@@ -393,18 +395,23 @@ impl App {
                     if response.changed() {
                         self.error = None;
                     }
-                    ui.label(RichText::new(t.digits_range).size(12.0).color(p.muted));
+                    let limit = calculation::desktop_limit(self.algorithm);
+                    let range = Message::new(|t| t.digits_range).with("limit", grouped(limit));
+                    ui.label(RichText::new(range.text(t)).size(12.0).color(p.muted));
                     ui.scope(|ui| {
                         ui.spacing_mut().button_padding = egui::vec2(8.0, 6.0);
                         ui.spacing_mut().item_spacing.x = 6.0;
                         ui.spacing_mut().interact_size.y = 28.0;
                         ui.horizontal_wrapped(|ui| {
                             for (value, label) in [
-                                (100, "100"),
                                 (1000, "1 000"),
-                                (10_000, "10 000"),
                                 (100_000, "100 000"),
+                                (1_000_000, "1 000 000"),
+                                (10_000_000, "10 000 000"),
                             ] {
+                                if value > limit {
+                                    continue;
+                                }
                                 if ui
                                     .selectable_label(
                                         self.digits == value.to_string(),
@@ -435,10 +442,7 @@ impl App {
                     {
                         self.stop();
                     }
-                    ui.horizontal(|ui| {
-                        ui.spinner();
-                        ui.label(t.computing);
-                    });
+                    self.progress(ui, p);
                 } else if ui
                     .add(primary(t.compute, p).min_size(egui::vec2(ui.available_width(), 44.0)))
                     .clicked()
@@ -452,6 +456,29 @@ impl App {
                 ui.add_space(8.0);
                 ui.label(RichText::new(t.rounding).size(12.0).color(p.muted));
             });
+    }
+
+    /// How much is done and, once it can be told, how long the rest will take.
+    fn progress(&self, ui: &mut egui::Ui, p: Palette) {
+        let t = self.language.texts();
+        let Some(session) = &self.session else { return };
+        let done = session.cancel.progress();
+        let percent = format!("{:.0}", done * 100.0);
+        let passed = session.started.elapsed().as_secs_f64();
+        let message = if passed > 1.0 && (0.05..0.99).contains(&done) {
+            let left = (passed * (1.0 - done) / done).ceil();
+            Message::new(|t| t.progress_left).with("seconds", grouped(left as usize))
+        } else {
+            Message::new(|t| t.progress)
+        };
+        ui.add_space(8.0);
+        ui.add(
+            egui::ProgressBar::new(done as f32)
+                .fill(p.accent)
+                .desired_height(8.0),
+        );
+        let text = message.with("percent", percent).text(t);
+        ui.label(RichText::new(text).size(12.0).color(p.muted));
     }
 
     fn result(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, p: Palette) {
@@ -469,22 +496,26 @@ impl App {
                     .add_enabled(self.current.is_some(), egui::Button::new(t.copy))
                     .clicked()
                 {
-                    if let Some(r) = &self.current {
-                        ctx.copy_text(r.result.clone());
+                    if let Some((_, number)) = self.shown_number() {
+                        ctx.copy_text(number.rounded.clone());
                         self.status = Message::new(|t| t.status_copied);
                     }
                 }
             });
         });
         ui.add_space(12.0);
-        if let Some(record) = &self.current {
+        if let Some((record, number)) = self
+            .current
+            .as_ref()
+            .and_then(|record| Some((record, record.number.as_ref()?)))
+        {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(digits_count(t, record.digits)).strong());
                 ui.label(
                     RichText::new(format!(
                         "· {} · {}",
                         seconds(t, record.elapsed.as_secs_f64(), 3),
-                        record.time
+                        record.when()
                     ))
                     .size(13.0)
                     .color(p.muted),
@@ -504,8 +535,8 @@ impl App {
                     ui.set_min_width((ui.available_width() - 1.0).max(0.0));
                     ui.label(RichText::new("π =").size(18.0).color(p.muted));
                     ui.add_space(8.0);
-                    let count = record.result.len().min(2002);
-                    let preview = &record.result[..count];
+                    let count = number.rounded.len().min(2002);
+                    let preview = &number.rounded[..count];
                     egui::ScrollArea::vertical()
                         .id_salt("result-digits")
                         .max_height(260.0)
@@ -557,59 +588,6 @@ impl App {
                         ui.add_space(24.0);
                     });
                 });
-        }
-    }
-    fn history(&mut self, ui: &mut egui::Ui, p: Palette) {
-        let t = self.language.texts();
-        ui.horizontal(|ui| {
-            ui.heading(t.history_title);
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui
-                    .add_enabled(!self.history.is_empty(), egui::Button::new(t.history_clear))
-                    .clicked()
-                {
-                    self.history.clear();
-                }
-            });
-        });
-        ui.label(RichText::new(t.history_note).color(p.muted));
-        ui.add_space(20.0);
-        if self.history.is_empty() {
-            ui.label(t.history_empty);
-        }
-        let mut selected = None;
-        for (index, record) in self.history.iter().enumerate() {
-            egui::Frame::new()
-                .stroke(Stroke::new(1.0, p.border))
-                .corner_radius(12)
-                .inner_margin(18)
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.vertical(|ui| {
-                            ui.label(
-                                RichText::new(digits_count(t, record.digits))
-                                    .size(18.0)
-                                    .strong(),
-                            );
-                            ui.label(RichText::new(title(t, record.algorithm)).color(p.muted));
-                        });
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if ui.button(t.open).clicked() {
-                                selected = Some(index);
-                            }
-                            ui.label(format!(
-                                "{} · {}",
-                                record.time,
-                                seconds(t, record.elapsed.as_secs_f64(), 3)
-                            ));
-                        });
-                    });
-                });
-            ui.add_space(4.0);
-        }
-        if let Some(index) = selected {
-            self.current = Some(Arc::clone(&self.history[index]));
-            self.tab = Tab::Calculate;
         }
     }
     fn terms(&mut self, root: &mut egui::Ui, ctx: &egui::Context, p: Palette) {
@@ -742,8 +720,10 @@ impl eframe::App for App {
                         if self.settings {
                             return self.settings_page(ui, &ctx, p);
                         }
-                        if self.tab == Tab::History {
-                            return self.history(ui, p);
+                        match self.tab {
+                            Tab::Explore => return self.explore_page(ui, &ctx, p),
+                            Tab::History => return self.history_page(ui, &ctx, p),
+                            Tab::Calculate => {}
                         }
                         ui.heading(t.heading);
                         ui.add_space(4.0);

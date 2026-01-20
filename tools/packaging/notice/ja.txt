@@ -1,5 +1,5 @@
 [before]
-PiStreamTerminal {version} は、お使いのコンピューターで π を最大 100 万桁まで計算します。
+PiStreamTerminal {version} は、お使いのコンピューターで π を最大 1000 万桁まで計算します。
 
 インストールされるもの
 • ウィンドウ付きのプログラムとコンソール版 pistream-cli

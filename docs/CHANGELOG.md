@@ -2,6 +2,22 @@
 
 Each part is also the text of its release on GitHub, so describe a version here before publishing it.
 
+## 0.3.3 — 2026-12-31
+
+### ✨ New
+
+- 🎂 **Find yourself in π.** The new tab “Explore” looks for your birthday or any other number among the digits, shows every place where it stands and the digits around it. If a full date is not there, the program names the chance to meet it and offers shorter forms of the date.
+- 🖼️ **A picture to share.** The date, its position in π and the digits around it, saved as PNG with one button.
+- 🎨 **π as a picture.** Up to a million digits become a path, where every digit is a step in its own direction, or a mosaic of ten colours. Zoom in with the wheel, then save it as a square, a wallpaper for the desktop (3840 × 2160) or for the phone (1440 × 3120).
+- 📊 **Statistics.** How often each digit appears and the longest row of one digit.
+- 🚀 **Ten million digits** instead of one with the fast algorithm (Chudnovsky, binary splitting). It uses several cores at once: a million digits take about a quarter of a second on a two-core ARM machine.
+- ⏳ The program shows how much is done and about how many seconds are left.
+- 🕘 The history stays after the program is closed. It keeps the last 12 computations without the digits; long numbers are computed again when you open them. “Clear” deletes it.
+
+### 🧹 Changed
+
+- 🧮 Every algorithm has its own limit in the window: 10,000,000 digits for binary splitting, 2,000,000 for Gauss–Legendre, 1,000,000 for Machin’s formula and the direct series, because more would take hours.
+
 ## 0.3.2 — 2026-12-30
 
 ### ✨ New
