@@ -80,7 +80,16 @@ show() { # file
     case "$screen" in
         zenity) zenity --text-info --title "$NAME" --width 660 --height 520 --filename "$1" ;;
         kdialog) kdialog --title "$NAME" --textbox "$1" 660 520 ;;
-        *) printf '\n'; cat "$1"; printf '\n' ;;
+        *)
+            printf '\n'
+            # The license is long: page by page, q ends it.
+            if [ "$1" = "$notice/terms" ] && command -v more >/dev/null 2>&1; then
+                more "$1"
+            else
+                cat "$1"
+            fi
+            printf '\n'
+            ;;
     esac
 }
 agree() { # question

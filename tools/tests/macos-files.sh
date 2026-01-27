@@ -1,6 +1,19 @@
 #!/bin/sh
 # Tries every file for macOS: installers, disk images, archives. macos-files.sh FOLDER [HOW MANY]
 set -eu
+# Runs itself once more and shows the last lines on the page of the run: the log needs an account.
+if [ -z "${MACOS_FILES_LOG:-}" ]; then
+    MACOS_FILES_LOG=$(mktemp)
+    export MACOS_FILES_LOG
+    code=0
+    sh "$0" "$@" >"$MACOS_FILES_LOG" 2>&1 || code=$?
+    cat "$MACOS_FILES_LOG"
+    if [ "$code" -ne 0 ]; then
+        last=$(tail -n 15 "$MACOS_FILES_LOG" | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')
+        echo "::error title=macos-files::$last"
+    fi
+    exit "$code"
+fi
 folder=$(CDPATH='' cd -- "$1" && pwd)
 tests=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 scratch=$(mktemp -d)
