@@ -8,8 +8,10 @@ import platform
 import subprocess
 import sys
 import tempfile
+import threading
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +23,8 @@ from .common import DIST, NAME, ROOT, VERSION, WORK, run
 Create = Callable[[Path], tuple[Path | None, list[Path]]]
 # Names of the files made by this start of the build.
 FRESH: set[str] = set()
+# Systems are packed at the same time, but only one of them changes build.
+ONE_AT_A_TIME = threading.Lock()
 
 
 def place(name: str) -> Path:
@@ -93,12 +97,9 @@ def replace(stage: Path, outputs: list[Path]) -> None:
         raise
 
 
-def package(create: Create, target: str) -> list[Path]:
-    """Build in a temporary folder; replace the finished files only when all of them are ready."""
-    if WORK.is_symlink() or DIST.is_symlink():
-        raise ValueError("The build folders must be ordinary project directories")
-    WORK.mkdir(parents=True, exist_ok=True)
-    DIST.mkdir(exist_ok=True)
+@contextmanager
+def only_program() -> Iterator[None]:
+    """Two builds started in two windows do not replace the same files together."""
     with (WORK / "package.lock").open("a+b") as lock:
         if os.name == "nt":
             msvcrt: Any = __import__("msvcrt")
@@ -110,18 +111,28 @@ def package(create: Create, target: str) -> list[Path]:
             import fcntl
 
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        with tempfile.TemporaryDirectory(
-            prefix="package-", dir=WORK, ignore_cleanup_errors=True
-        ) as directory:
-            stage = Path(directory)
-            application, files = create(stage)
-            if not files or not all(path.is_file() for path in files):
-                raise ValueError("A file was not made; the previous ones are kept")
-            outputs = list(files)
-            if application:
-                outputs += [application, describe(stage, application, files, target)]
+        yield
+
+
+def package(create: Create, target: str) -> list[Path]:
+    """Build in a temporary folder; replace the finished files only when all of them are ready."""
+    if WORK.is_symlink() or DIST.is_symlink():
+        raise ValueError("The build folders must be ordinary project directories")
+    WORK.mkdir(parents=True, exist_ok=True)
+    DIST.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(
+        prefix="package-", dir=WORK, ignore_cleanup_errors=True
+    ) as directory:
+        stage = Path(directory)
+        application, files = create(stage)
+        if not files or not all(path.is_file() for path in files):
+            raise ValueError("A file was not made; the previous ones are kept")
+        outputs = list(files)
+        if application:
+            outputs += [application, describe(stage, application, files, target)]
+        with ONE_AT_A_TIME, only_program():
             replace(stage, outputs)
-    FRESH.update(path.name for path in files)
+            FRESH.update(path.name for path in files)
     return [place(path.name) for path in files]
 
 

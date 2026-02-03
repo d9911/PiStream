@@ -63,7 +63,7 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/path.png" alt="길이 된 백만 자리"><br><b>🎨 길이 된 백만 자리</b></td>
-<td width="50%" valign="top"><img src="screenshots/history.png" alt="기록"><br><b>🕘 기록</b></td>
+<td width="50%" valign="top"><img src="screenshots/history.png" alt="알고리즘 경주"><br><b>🕘 알고리즘 경주</b></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/ko/settings.png" alt="설정"><br><b>⚙️ 설정</b></td>
@@ -248,7 +248,7 @@ flowchart LR
 - 🥧 창에서는 천만 자리까지 계산합니다. 마친 공식과 추드노프스키 직접 합산은 긴 수에서 느립니다. 위 표를 보세요.
 - 🧾 네 알고리즘 모두 1, 5, 10, 50, 100, 1,000자리에서 MPFR의 π와 대조합니다.
 - 🦾 Windows 파일 고르기: 거의 모든 컴퓨터는 `x86_64`, Snapdragon은 `arm64`, 예전 32비트 Windows 10만 `x86`입니다.
-- 💾 기록에는 최근 계산 12개가 남습니다. 긴 수는 저장하지 않고 다시 계산합니다.
+- 💾 기록에는 최근 계산 10개가 텍스트 파일로 남습니다. ‘폴더 열기’ 버튼으로 볼 수 있습니다.
 - 🌍 번역에서 틀린 곳을 찾으셨나요? 문장은 [app/src/desktop/language](../app/src/desktop/language)에 있습니다.
 
 ## 👤 제작자와 라이선스

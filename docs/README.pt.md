@@ -63,7 +63,7 @@ A janela fala inglês, espanhol, português, alemão, francês, coreano, japonê
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/path.png" alt="Um milhão de casas como caminho"><br><b>🎨 Um milhão de casas como caminho</b></td>
-<td width="50%" valign="top"><img src="screenshots/history.png" alt="Histórico"><br><b>🕘 Histórico</b></td>
+<td width="50%" valign="top"><img src="screenshots/history.png" alt="Corrida dos algoritmos"><br><b>🕘 Corrida dos algoritmos</b></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/pt/settings.png" alt="Definições"><br><b>⚙️ Definições</b></td>
@@ -248,7 +248,7 @@ flowchart LR
 - 🥧 A janela calcula até dez milhões de casas. A fórmula de Machin e a série direta de Chudnovsky são lentas com números longos, como mostra a tabela.
 - 🧾 Os quatro algoritmos são comparados com o π da MPFR em 1, 5, 10, 50, 100 e 1.000 casas.
 - 🦾 Que ficheiro de Windows escolher: `x86_64` para quase todos os computadores, `arm64` para Snapdragon e `x86` só para o antigo Windows 10 de 32 bits.
-- 💾 O histórico guarda os últimos 12 cálculos. Os números longos não são guardados: o programa volta a calculá-los.
+- 💾 O histórico guarda os últimos 10 cálculos como ficheiros de texto. O botão «Abrir a pasta» mostra-os.
 - 🌍 Encontrou um erro na tradução? Os textos estão em [app/src/desktop/language](../app/src/desktop/language).
 
 ## 👤 Autor e licenças

@@ -63,7 +63,7 @@ The window speaks English, Spanish, Portuguese, German, French, Korean, Japanese
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/screenshots/path.png" alt="A million digits as a path"><br><b>🎨 A million digits as a path</b></td>
-<td width="50%" valign="top"><img src="docs/screenshots/history.png" alt="History"><br><b>🕘 History</b></td>
+<td width="50%" valign="top"><img src="docs/screenshots/history.png" alt="Race of the algorithms"><br><b>🕘 Race of the algorithms</b></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/screenshots/settings.png" alt="Settings"><br><b>⚙️ Settings</b></td>
@@ -248,7 +248,7 @@ flowchart LR
 - 🥧 The window computes up to ten million digits. Machin’s formula and the direct Chudnovsky series are slow on long numbers, see the table above.
 - 🧾 All four algorithms are compared with π from MPFR at 1, 5, 10, 50, 100 and 1,000 digits.
 - 🦾 Which Windows file to take: `x86_64` for almost every computer, `arm64` for Snapdragon, `x86` only for the old 32-bit Windows 10.
-- 💾 The history remembers the last 12 computations. Long numbers are not stored: the program computes them again.
+- 💾 The history keeps the last 10 computations as text files. The button “Open the folder” shows them.
 - 🌍 Found a mistake in a translation? The texts are in [app/src/desktop/language](app/src/desktop/language).
 
 ## 👤 Author and licences

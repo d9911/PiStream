@@ -33,6 +33,9 @@ use std::{
 };
 use update::{State, Updater};
 
+const FAST: Algorithm = Algorithm::ChudnovskyBinarySplitting;
+/// Seconds after which the program says that the computation is long.
+const LONG: f64 = 10.0;
 const ALGORITHMS: [Algorithm; 4] = [
     Algorithm::ChudnovskyBinarySplitting,
     Algorithm::MachinFormula,
@@ -70,6 +73,15 @@ fn explain(problem: Problem, algorithm: Algorithm) -> Message {
     };
     Message::new(text).with("limit", limit)
 }
+/// 0:05, 12:30 or 1:20:00.
+fn clock(seconds: u64) -> String {
+    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    if hours > 0 {
+        format!("{}:{minutes:02}:{seconds:02}", grouped(hours as usize))
+    } else {
+        format!("{minutes}:{seconds:02}")
+    }
+}
 fn seconds(t: &Texts, value: f64, decimals: usize) -> String {
     Message::new(|t| t.seconds)
         .with("seconds", format!("{value:.decimals$}"))
@@ -80,6 +92,7 @@ struct Session {
     rx: Receiver<Result<Record, Message>>,
     cancel: Arc<Cancellation>,
     started: Instant,
+    algorithm: Algorithm,
 }
 impl Drop for Session {
     fn drop(&mut self) {
@@ -104,6 +117,8 @@ pub struct App {
     algorithm: Algorithm,
     digits: String,
     session: Option<Session>,
+    /// After the stop the same digits are computed with the fast algorithm.
+    faster: bool,
     /// The result on the screen; its digits are always there.
     current: Option<Record>,
     history: History,
@@ -146,6 +161,7 @@ impl App {
             algorithm: ALGORITHMS[0],
             digits: "1000".into(),
             session: None,
+            faster: false,
             current: None,
             history: History::load(),
             explore: Explore::default(),
@@ -199,6 +215,7 @@ impl App {
                     rx,
                     cancel,
                     started,
+                    algorithm,
                 });
                 self.error = None;
                 self.status = Message::new(|t| t.status_computing);
@@ -206,7 +223,7 @@ impl App {
             Err(e) => self.error = Some(Message::new(|t| t.error_start).with("error", e)),
         }
     }
-    fn poll(&mut self) {
+    fn poll(&mut self, ctx: &egui::Context) {
         let result = match self.session.as_ref().map(|s| s.rx.try_recv()) {
             Some(Ok(result)) => Some(result),
             Some(Err(TryRecvError::Disconnected)) => Some(Err(Message::new(|t| t.error_crash))),
@@ -220,10 +237,15 @@ impl App {
             self.session = None;
             if cancelled {
                 self.status = Message::new(|t| t.status_stopped);
+                if std::mem::take(&mut self.faster) {
+                    self.algorithm = FAST;
+                    self.start(ctx);
+                }
                 return;
             }
             match result {
                 Ok(record) => {
+                    self.faster = false;
                     self.status = Message::new(|t| t.status_done)
                         .with("digits", grouped(record.digits))
                         .with("seconds", format!("{:.3}", record.elapsed.as_secs_f64()));
@@ -311,6 +333,9 @@ impl App {
                         }
                         if response.clicked() {
                             self.tab = tab;
+                            if tab == Tab::History {
+                                self.history_opened();
+                            }
                             self.settings = false;
                         }
                     }
@@ -442,7 +467,6 @@ impl App {
                     {
                         self.stop();
                     }
-                    self.progress(ui, p);
                 } else if ui
                     .add(primary(t.compute, p).min_size(egui::vec2(ui.available_width(), 44.0)))
                     .clicked()
@@ -458,27 +482,72 @@ impl App {
             });
     }
 
-    /// How much is done and, once it can be told, how long the rest will take.
-    fn progress(&self, ui: &mut egui::Ui, p: Palette) {
+    /// How much is done, how long the rest will take, and a button that stops it.
+    fn progress(&mut self, ui: &mut egui::Ui, p: Palette) {
         let t = self.language.texts();
         let Some(session) = &self.session else { return };
+        let (algorithm, stopping) = (session.algorithm, session.cancel.is_cancelled());
         let done = session.cancel.progress();
-        let percent = format!("{:.0}", done * 100.0);
+        // A long computation also shows that it moves.
+        let decimals = if done > 0.0 && done < 0.01 { 2 } else { 0 };
+        let percent = format!("{:.decimals$}", done * 100.0);
         let passed = session.started.elapsed().as_secs_f64();
-        let message = if passed > 1.0 && (0.05..0.99).contains(&done) {
+        let message = if stopping {
+            Message::new(|t| t.status_stopping)
+        } else if passed > 1.0 && (0.0002..0.99).contains(&done) {
             let left = (passed * (1.0 - done) / done).ceil();
-            Message::new(|t| t.progress_left).with("seconds", grouped(left as usize))
+            Message::new(|t| t.progress_left).with("time", clock(left as u64))
         } else {
             Message::new(|t| t.progress)
         };
-        ui.add_space(8.0);
-        ui.add(
-            egui::ProgressBar::new(done as f32)
-                .fill(p.accent)
-                .desired_height(8.0),
-        );
-        let text = message.with("percent", percent).text(t);
-        ui.label(RichText::new(text).size(12.0).color(p.muted));
+        ui.horizontal(|ui| {
+            let bar = (ui.available_width() - 50.0).max(40.0);
+            ui.vertical(|ui| {
+                ui.set_width(bar);
+                ui.add_space(6.0);
+                ui.add(
+                    egui::ProgressBar::new(done as f32)
+                        .desired_width(bar)
+                        .fill(p.accent)
+                        .desired_height(8.0),
+                );
+                let text = message.with("percent", percent).text(t);
+                ui.label(RichText::new(text).size(12.0).color(p.muted));
+            });
+            ui.add_enabled_ui(!stopping, |ui| {
+                if icons::button(ui, Icon::Stop, t.stop_hint, p.accent).clicked() {
+                    self.stop();
+                }
+            });
+        });
+        if passed > LONG && !stopping {
+            ui.add_space(8.0);
+            ui.label(t.long_note);
+            if algorithm != FAST {
+                ui.add_space(4.0);
+                if ui.button(t.long_switch).clicked() {
+                    self.stop();
+                    self.faster = true;
+                }
+            }
+        }
+    }
+    /// Short computations end before anybody could read this.
+    fn running(&mut self, ui: &mut egui::Ui, p: Palette) -> bool {
+        let started = self.session.as_ref().map(|session| session.started);
+        if started.is_none_or(|started| started.elapsed().as_secs_f64() < 0.4) {
+            return false;
+        }
+        egui::Frame::new()
+            .fill(p.soft)
+            .corner_radius(14)
+            .inner_margin(20)
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                self.progress(ui, p);
+            });
+        ui.add_space(12.0);
+        true
     }
 
     fn result(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, p: Palette) {
@@ -504,6 +573,7 @@ impl App {
             });
         });
         ui.add_space(12.0);
+        let running = self.running(ui, p);
         if let Some((record, number)) = self
             .current
             .as_ref()
@@ -565,7 +635,7 @@ impl App {
                 t.preview_short
             };
             ui.label(RichText::new(note).size(12.0).color(p.muted));
-        } else {
+        } else if !running {
             egui::Frame::new()
                 .stroke(Stroke::new(1.0, p.border))
                 .corner_radius(16)
@@ -653,7 +723,7 @@ impl App {
 impl eframe::App for App {
     fn ui(&mut self, root: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = root.ctx().clone();
-        self.poll();
+        self.poll(&ctx);
         let p = self.preferences.theme.palette();
         if !self.terms_accepted {
             self.terms(root, &ctx, p);

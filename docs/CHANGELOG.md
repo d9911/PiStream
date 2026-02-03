@@ -11,11 +11,14 @@ Each part is also the text of its release on GitHub, so describe a version here 
 - 🎨 **π as a picture.** Up to a million digits become a path, where every digit is a step in its own direction, or a mosaic of ten colours. Zoom in with the wheel, then save it as a square, a wallpaper for the desktop (3840 × 2160) or for the phone (1440 × 3120).
 - 📊 **Statistics.** How often each digit appears and the longest row of one digit.
 - 🚀 **Ten million digits** instead of one with the fast algorithm (Chudnovsky, binary splitting). It uses several cores at once: a million digits take about a quarter of a second on a two-core ARM machine.
-- ⏳ The program shows how much is done and about how many seconds are left.
-- 🕘 The history stays after the program is closed. It keeps the last 12 computations without the digits; long numbers are computed again when you open them. “Clear” deletes it.
+- 🏁 **Race of the algorithms** on the page “History”: bars show who is faster and how many times, a second chart shows how the time grows with the number of digits. Missing algorithms join the race with one click.
+- ⏳ The program shows how much is done and about how long the rest will take.
+- ⏹️ **A square “Stop” button** next to the progress. After ten seconds the program says that the computation is long and offers the fast algorithm.
+- 🕘 **The history stays** after the program is closed. The last 10 computations are text files in the folder `history`: open the folder with a button, copy or delete them with or without the program.
 
 ### 🧹 Changed
 
+- 🏗️ `command\Build.cmd` builds several systems at the same time, as many as the processor and the memory allow, and shows the progress of each one.
 - 📜 The installers for Windows, macOS and `setup.run` show the whole GNU GPL 3 in English under the terms in your language.
 - 🧮 Every algorithm has its own limit in the window: 10,000,000 digits for binary splitting, 2,000,000 for Gauss–Legendre, 1,000,000 for Machin’s formula and the direct series, because more would take hours.
 

@@ -63,7 +63,7 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/path.png" alt="变成路径的一百万位"><br><b>🎨 变成路径的一百万位</b></td>
-<td width="50%" valign="top"><img src="screenshots/history.png" alt="历史"><br><b>🕘 历史</b></td>
+<td width="50%" valign="top"><img src="screenshots/history.png" alt="算法赛跑"><br><b>🕘 算法赛跑</b></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/zh/settings.png" alt="设置"><br><b>⚙️ 设置</b></td>
@@ -248,7 +248,7 @@ flowchart LR
 - 🥧 窗口最多计算一千万位。梅钦公式和楚德诺夫斯基直接求和在位数很多时较慢，见上表。
 - 🧾 四种算法都在 1、5、10、50、100 和 1,000 位上与 MPFR 的 π 核对。
 - 🦾 选择哪个 Windows 文件：几乎所有电脑用 `x86_64`，Snapdragon 用 `arm64`，只有旧的 32 位 Windows 10 用 `x86`。
-- 💾 历史记录保留最近 12 次计算。较长的数字不会保存，程序会重新计算。
+- 💾 历史记录以文本文件保存最近 10 次计算。点“打开文件夹”即可查看。
 - 🌍 发现翻译有误？文本位于 [app/src/desktop/language](../app/src/desktop/language)。
 
 ## 👤 作者与许可证

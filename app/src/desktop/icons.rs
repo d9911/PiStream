@@ -8,6 +8,8 @@ pub enum Icon {
     Appearance,
     Updates,
     About,
+    Stop,
+    Delete,
 }
 
 impl Icon {
@@ -17,6 +19,8 @@ impl Icon {
             Self::Appearance => include_str!("../../assets/icons/interface/appearance.svg"),
             Self::Updates => include_str!("../../assets/icons/interface/updates.svg"),
             Self::About => include_str!("../../assets/icons/interface/about.svg"),
+            Self::Stop => include_str!("../../assets/icons/interface/stop.svg"),
+            Self::Delete => include_str!("../../assets/icons/interface/delete.svg"),
         }
     }
 }
@@ -37,6 +41,17 @@ pub fn paint(ui: &egui::Ui, icon: Icon, area: Rect, color: Color32) {
     });
     let whole = Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0));
     ui.painter().image(texture.id(), area, whole, color);
+}
+
+/// A square button with a picture. The title is shown over it and told to screen readers.
+pub fn button(ui: &mut egui::Ui, icon: Icon, title: &str, color: Color32) -> egui::Response {
+    let button = egui::Button::new("").min_size(egui::Vec2::splat(38.0));
+    let response = ui.add(button).on_hover_text(title);
+    let enabled = response.enabled();
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, title));
+    let place = Rect::from_center_size(response.rect.center(), egui::Vec2::splat(20.0));
+    paint(ui, icon, place, color);
+    response
 }
 
 fn image(icon: Icon, pixels: u32) -> egui::ColorImage {
@@ -62,7 +77,14 @@ mod tests {
 
     #[test]
     fn every_icon_is_drawn_inside_its_edges() {
-        for icon in [Icon::Gear, Icon::Appearance, Icon::Updates, Icon::About] {
+        for icon in [
+            Icon::Gear,
+            Icon::Appearance,
+            Icon::Updates,
+            Icon::About,
+            Icon::Stop,
+            Icon::Delete,
+        ] {
             let image = image(icon, 48);
             let drawn = |x: usize, y: usize| image[(x, y)].a() > 0;
             assert!((0..48 * 48).any(|i| drawn(i % 48, i / 48)), "{icon:?}");

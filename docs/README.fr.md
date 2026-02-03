@@ -63,7 +63,7 @@ La fenêtre parle anglais, espagnol, portugais, allemand, français, coréen, ja
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/path.png" alt="Un million de décimales en chemin"><br><b>🎨 Un million de décimales en chemin</b></td>
-<td width="50%" valign="top"><img src="screenshots/history.png" alt="Historique"><br><b>🕘 Historique</b></td>
+<td width="50%" valign="top"><img src="screenshots/history.png" alt="La course des algorithmes"><br><b>🕘 La course des algorithmes</b></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/fr/settings.png" alt="Réglages"><br><b>⚙️ Réglages</b></td>
@@ -248,7 +248,7 @@ flowchart LR
 - 🥧 La fenêtre calcule jusqu’à dix millions de décimales. La formule de Machin et la série directe de Chudnovsky sont lentes sur les longs nombres, voir le tableau ci-dessus.
 - 🧾 Les quatre algorithmes sont comparés au π de MPFR à 1, 5, 10, 50, 100 et 1 000 décimales.
 - 🦾 Quel fichier Windows choisir : `x86_64` pour presque tous les ordinateurs, `arm64` pour Snapdragon, `x86` seulement pour l’ancien Windows 10 32 bits.
-- 💾 L’historique garde les 12 derniers calculs. Les longs nombres ne sont pas enregistrés : le programme les recalcule.
+- 💾 L’historique garde les 10 derniers calculs sous forme de fichiers texte. Le bouton « Ouvrir le dossier » les montre.
 - 🌍 Une erreur dans la traduction ? Les textes sont dans [app/src/desktop/language](../app/src/desktop/language).
 
 ## 👤 Auteur et licences
