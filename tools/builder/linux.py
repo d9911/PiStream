@@ -12,6 +12,7 @@ import posixpath
 import re
 import shutil
 import tarfile
+import threading
 import time
 import urllib.request
 from collections.abc import Iterable
@@ -419,10 +420,28 @@ def download(address: str, sha256: str) -> bytes:
     saved = WORK / "downloads" / sha256
     if saved.is_file():
         return saved.read_bytes()
-    with urllib.request.urlopen(address, timeout=60) as response:
-        data = response.read(8 * 1024 * 1024)
+    data = fetch(address)
     if hashlib.sha256(data).hexdigest() != sha256:
         raise ValueError(f"Unexpected content: {address}")
     saved.parent.mkdir(parents=True, exist_ok=True)
-    saved.write_bytes(data)
-    return bytes(data)
+    # Systems are packed at the same time: an unfinished file never gets the final name.
+    partial = saved.with_name(f"{sha256}.{threading.get_ident()}.part")
+    partial.write_bytes(data)
+    partial.replace(saved)
+    return data
+
+
+def fetch(address: str) -> bytes:
+    """Several attempts: a server may be busy for a moment."""
+    # The servers of Ubuntu refuse programs that do not say who they are.
+    headers = {"User-Agent": f"{NAME}-build/{VERSION} (+{SITE})"}
+    request = urllib.request.Request(address, headers=headers)
+    for pause in (2, 5, 15, None):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return bytes(response.read(8 * 1024 * 1024))
+        except OSError as error:
+            if pause is None:
+                raise ValueError(f"Not downloaded: {address}: {error}") from error
+            time.sleep(pause)
+    raise AssertionError("the last attempt returns or fails")

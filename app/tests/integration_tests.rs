@@ -97,9 +97,15 @@ fn test_performance_comparison_small() {
     let mut results = Vec::new();
 
     for (algorithm, name) in algorithms {
-        let start = Instant::now();
-        let _result = compute_pi(50, algorithm);
-        let duration = start.elapsed();
+        // Лучшая из нескольких попыток: на занятом компьютере одна могла попасть на чужую паузу.
+        let duration = (0..10)
+            .map(|_| {
+                let start = Instant::now();
+                let _result = compute_pi(50, algorithm);
+                start.elapsed()
+            })
+            .min()
+            .expect("at least one attempt");
 
         results.push((name, duration));
         println!("  {} : {:?}", name, duration);
