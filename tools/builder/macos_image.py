@@ -328,10 +328,13 @@ def compress(raw: bytes) -> bytes:
     def crc(content: bytes) -> bytes:
         return struct.pack(">3I", 2, 32, zlib.crc32(content)) + bytes(124)
 
-    table = struct.pack(">4sI3Q2I", b"mish", 1, 0, sectors, 0, chunk + 8, 0) + bytes(24)
+    # The number is for a volume without a table of partitions: libdmg-hfsplus writes it too.
+    whole = 0xFFFFFFFE
+    head = (b"mish", 1, 0, sectors, 0, chunk + 8, whole)
+    table = struct.pack(">4sI3Q2I", *head) + bytes(24)
     table += crc(raw) + struct.pack(">I", len(runs))
     table += b"".join(struct.pack(">2I4Q", *entry) for entry in runs)
-    title = "whole disk (ISO 9660 : 0)"
+    title = "whole disk (unknown partition : 0)"
     block = {
         "Attributes": "0x0050",
         "CFName": title,

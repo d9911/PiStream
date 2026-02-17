@@ -34,7 +34,7 @@ count=0
 # shellcheck disable=SC2044
 for image in $(find "$folder" -name '*.dmg'); do
     echo "== ${image##*/}"
-    hdiutil verify "$image"
+    hdiutil verify "$image" || { hdiutil imageinfo "$image" || true; exit 1; }
     mkdir -p "$scratch/disk"
     hdiutil attach "$image" -nobrowse -readonly -mountpoint "$scratch/disk"
     [ "$(readlink "$scratch/disk/Applications")" = /Applications ]
