@@ -1,4 +1,5 @@
 #!/bin/bash
+cd "$(dirname -- "$0")/.." || exit 1
 
 # Pi Calculator Test Suite
 # Скрипт для запуска всех тестов и бенчмарков

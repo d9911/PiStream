@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-project_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+project_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$project_dir"
 cargo build --locked --bin pistream-cli
 case "${CARGO_TARGET_DIR:-$project_dir/target}" in

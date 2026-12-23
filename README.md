@@ -1,276 +1,151 @@
 # PiStreamTerminal
 
-<img src="assets/icons/pistream-128.png" alt="PiStreamTerminal icon" width="112">
+<img src="assets/icons/pistream-512.png" alt="PiStreamTerminal" width="112">
 
-**Вычисление числа π в отдельном окне. Локально, с нужной точностью.**
+[English](README.md) · [Русский](docs/README.ru.md) · [Español](docs/README.es.md)
 
-Rust · egui / eframe 0.35 · GMP / MPFR · macOS / Windows / Ubuntu
+[![Check](https://github.com/d9911/PiStream/actions/workflows/check.yml/badge.svg)](https://github.com/d9911/PiStream/actions/workflows/check.yml)
+[![Windows](https://github.com/d9911/PiStream/actions/workflows/windows.yml/badge.svg)](https://github.com/d9911/PiStream/actions/workflows/windows.yml)
+![version: 0.2.0](https://img.shields.io/badge/version-0.2.0-E00B41)
+[![License: GPL v3](https://img.shields.io/badge/license-GPL_v3-A42E2B?logo=gplv3&logoColor=white)](LICENSE)
+![Last commit](https://img.shields.io/github/last-commit/d9911/PiStream?color=FF385C)
 
-PiStreamTerminal 0.2 добавляет настольный интерфейс в бело-коралловой палитре,
-светлую и тёмную темы, историю сессии и готовую сборку `.app`.
-Вычисления и результаты не отправляются в сеть.
+![macOS: 11+](https://img.shields.io/badge/macOS-11%2B-000000?logo=apple&logoColor=white)
+![Windows: x64](https://img.shields.io/badge/Windows-x64-0078D4)
+![Linux: X11 | Wayland](https://img.shields.io/badge/Linux-X11_%7C_Wayland-FCC624?logo=linux&logoColor=black)
 
-## Запуск
+![Rust: 1.94+](https://img.shields.io/badge/Rust-1.94%2B-B7410E?logo=rust&logoColor=white)
+![GUI: egui | eframe 0.35](https://img.shields.io/badge/GUI-egui_%7C_eframe_0.35-E00B41)
+![OpenGL: glow](https://img.shields.io/badge/OpenGL-glow-5586A4?logo=opengl&logoColor=white)
+![GMP | MPFR: rug 1.30](https://img.shields.io/badge/GMP_%7C_MPFR-rug_1.30-A42E2B?logo=gnu&logoColor=white)
+![Tokio: 1.54](https://img.shields.io/badge/Tokio-1.54-2B5B84?logo=tokio&logoColor=white)
+![architecture: hexagonal](https://img.shields.io/badge/architecture-hexagonal-3C6E71)
 
-Для установочного пакета: `make setup`, затем `make doctor` и `make local`.
-Сборщику нужен Python 3.11+; готовому приложению Python и терминал не нужны.
+![π: 3.14159265358979…](https://img.shields.io/badge/%CF%80-3.14159265358979%E2%80%A6-FF385C)
+![digits: 1 to 1,000,000](https://img.shields.io/badge/digits-1_to_1%2C000%2C000-E00B41)
+![algorithms: 4](https://img.shields.io/badge/algorithms-4-FF385C)
+![Chudnovsky: binary splitting](https://img.shields.io/badge/Chudnovsky-binary_splitting-8E2DE2?logo=latex&logoColor=white)
+![Gauss–Legendre: AGM](https://img.shields.io/badge/Gauss%E2%80%93Legendre-AGM-5F2EEA?logo=latex&logoColor=white)
+![Machin: 1706](https://img.shields.io/badge/Machin-1706-B8860B?logo=latex&logoColor=white)
 
+![precision: arbitrary](https://img.shields.io/badge/precision-arbitrary-0B7A75)
+![checked against: MPFR](https://img.shields.io/badge/checked_against-MPFR-0B7A75)
+![Clippy: deny warnings](https://img.shields.io/badge/Clippy-deny_warnings-B7410E?logo=rust&logoColor=white)
+![themes: light | dark](https://img.shields.io/badge/themes-light_%7C_dark-444B5A)
+![works: offline](https://img.shields.io/badge/works-offline-2E8B57)
+![telemetry: none](https://img.shields.io/badge/telemetry-none-2E8B57)
 
-| Команда | Что делает |
+**How many digits of π do you need?** Pick any number from one to a million: PiStreamTerminal computes it in its own window, on your computer, without the internet.
+
+![100,000 digits in the light theme, then a million digits with another algorithm in the dark theme, then the history](docs/demo.gif)
+
+## Start with one file
+
+Get the project, then open the file for your system. It opens the program; if there is no ready build, it makes one first.
+
+| System | File | How to open |
+| --- | --- | --- |
+| macOS | [`PiStream-macOS.command`](PiStream-macOS.command) | double-click |
+| Windows | [`PiStream-Windows.bat`](PiStream-Windows.bat) | double-click |
+| Linux | [`PiStream-Linux.sh`](PiStream-Linux.sh) | `./PiStream-Linux.sh` in a terminal, or **Run as a Program** in the file manager |
+
+The first start compiles GMP and the program and takes several minutes. Later starts are quick.
+
+Before the first start you need [Rust](https://rustup.rs) 1.94 or later and C tools:
+
+- **macOS:** `xcode-select --install`
+- **Windows:** [MSYS2](https://www.msys2.org), then in its MINGW64 window `pacman -S --needed diffutils m4 make mingw-w64-x86_64-gcc`
+- **Ubuntu:** `sudo apt-get install build-essential m4 diffutils`; if a library is still missing, the full list is in [INSTALLERS.md](docs/INSTALLERS.md)
+
+If something is missing, the file says what to install. It installs no system programs itself; on Windows it only adds the Rust target `x86_64-pc-windows-gnu`.
+
+If macOS blocks a file from a downloaded ZIP, allow it in **System Settings → Privacy & Security**, or get the project with `git clone`.
+
+Prefer the console? Add `--cli`: `./PiStream-Linux.sh --cli`, `./PiStream-macOS.command --cli`, or `PiStream-Windows.bat --cli`.
+
+## Features
+
+- Computes from 1 to 1,000,000 digits after the decimal point and rounds the last one.
+- Offers four algorithms, so you can compare them on the same number.
+- Keeps the window responsive: the computation runs in its own thread and stops with a button or Esc.
+- Copies the whole number or saves it as `.txt`. The window itself shows the first 2,000 digits.
+- Remembers the last 12 results until you close the program.
+- Has a light and a dark theme. The interface is in Russian.
+- Starts a computation with Cmd+Enter or Ctrl+Enter.
+
+## Screenshots
+
+| Light theme | Dark theme |
 | --- | --- |
-| `make` / `make dev` | Собирает и запускает окно приложения |
-| `make build` | Собирает GUI + CLI и установщик текущей ОС |
-| `make run` | Открывает готовую сборку без пересборки |
-| `make start` | Собирает release и открывает приложение |
-| `make cli` | Запускает прежний консольный интерфейс |
-| `make check` | Форматирование, строгий Clippy и тесты |
+| ![Light theme](docs/screenshots/light.png) | ![Dark theme](docs/screenshots/dark.png) |
 
-На macOS готовое приложение: `dist/PiStreamTerminal.app`.
-Оно запускается двойным щелчком и не требует открытого терминала.
-Все пути сборки вычисляются относительно проекта: папку можно перенести целиком.
-Не переносите `target/` и `dist/` в Git.
+| Four algorithms | A million digits on the way |
+| --- | --- |
+| ![Four algorithms](docs/screenshots/algorithms.png) | ![A million digits on the way](docs/screenshots/running.png) |
 
-## Возможности окна
+| A million digits, done | History of the session |
+| --- | --- |
+| ![A million digits, done](docs/screenshots/million.png) | ![History of the session](docs/screenshots/history.png) |
 
-- Четыре алгоритма: Чудновский с Binary Splitting, формула Мачина,
-  Гаусс—Лежандр / AGM, прямой ряд Чудновского.
-- От **1 до 1 000 000 знаков после запятой**. Вычисление работает в отдельном потоке.
-- Остановка кнопкой или Esc; отмена проверяется между математическими операциями.
-- Копирование полного числа и сохранение `.txt` через системный диалог.
-- Последние 12 завершённых результатов в истории; открытие результата без пересчёта.
-- В окне показаны первые 2 000 знаков большого числа; копирование и файл содержат всё число.
-- Светлая / тёмная тема. Настройки и история хранятся в памяти до закрытия окна.
-- Запуск расчёта: Cmd+Enter на Mac или Ctrl+Enter на Windows/Linux.
+## The mathematics
 
-Результат округляется до выбранного количества знаков. Время в интерфейсе
-измеряется для конкретного завершённого расчёта; обещаний фиксированной производительности нет.
+**Chudnovsky** adds about 14 digits with every term. *Binary splitting* computes the same sum as a tree of whole numbers; the direct version adds the terms one by one.
 
-## Разработка
+$$\frac{1}{\pi}=12\sum_{k=0}^{\infty}\frac{(-1)^k\,(6k)!\,(13591409+545140134k)}{(3k)!\,(k!)^3\,640320^{3k+3/2}}$$
 
-Нужны Rust **1.94+**, инструменты компиляции C/C++ для GMP/MPFR
-(на macOS — Xcode Command Line Tools) и Cargo.
-На первом запуске Cargo может собирать GMP/MPFR из исходников.
+**Gauss–Legendre (AGM)** starts from $a_0=1,\ b_0=\tfrac{1}{\sqrt2},\ t_0=\tfrac14,\ p_0=1$ and roughly doubles the number of correct digits at each step. The console version calls it “Borwein”.
 
-```sh
-cargo run --locked --bin PiStreamTerminal
-cargo run --locked --bin pistream-cli
-cargo fmt --all -- --check
-cargo clippy --locked --all-targets --all-features -- -D warnings
-cargo test --locked
+$$\pi\approx\frac{(a_n+b_n)^2}{4t_n}$$
+
+**Machin's formula** of 1706 needs only two arctangents.
+
+$$\frac{\pi}{4}=4\arctan\frac{1}{5}-\arctan\frac{1}{239}$$
+
+## Speed
+
+| Algorithm | 1,000 | 10,000 | 100,000 | 1,000,000 |
+| --- | ---: | ---: | ---: | ---: |
+| Chudnovsky, binary splitting | 0.0001 s | 0.0009 s | 0.022 s | 0.69 s |
+| Gauss–Legendre, AGM | 0.0001 s | 0.0020 s | 0.076 s | 1.40 s |
+| Machin | 0.0026 s | 0.74 s | 92.9 s | — |
+| Chudnovsky, direct | 0.0003 s | 0.070 s | — | — |
+
+Median of three runs on 23 December 2026: a cloud machine with two cores of an Intel Xeon 2.10 GHz, Linux, Rust 1.97, release build. A dash means it was not measured. Your computer will show different times.
+
+## Development
+
+| Command | What it does |
+| --- | --- |
+| `make dev` | build and open the window |
+| `make cli` | console version |
+| `make check` | formatting, strict Clippy, and tests |
+| `make build` | installer for the current system |
+| `cargo bench` | benchmarks |
+
+On Windows use `./package.ps1 dev`, `cli`, `check`, or `build`. Installers, requirements, and what was tested: [INSTALLERS.md](docs/INSTALLERS.md) (in Russian). The console version also has Ultra Scale, a mode that writes the digits to a file as it goes.
+
+The tests compare all four algorithms with the π constant of the MPFR library at 1, 5, 10, 50, 100, and 1,000 digits.
+
+## Structure
+
+```text
+PiStream-macOS.command   start on macOS
+PiStream-Windows.bat     start on Windows
+PiStream-Linux.sh        start on Linux
+src/
+  calculation.rs         the four algorithms, can be cancelled
+  desktop/               window, themes, history
+  bin/pistream-cli.rs    console version
+  domain/ ports/ adapters/   hexagonal core of the console version
+tests/ benches/          integration tests and benchmarks
+scripts/                 launcher, packaging, helper scripts
+packaging/ assets/       installer settings and icons
+resources/               notes about architecture and tests
+docs/                    translations, screenshots, installers, archive
 ```
 
-Алгоритмы проверяются независимо от GUI, в том числе по `rug::float::Constant::Pi`
-из MPFR для нескольких точностей. Бенчмарки запускаются отдельно: `cargo bench`.
+## Author and license
 
-## Иконка и упаковка
+Denis Gutsuliak · [d9911.org](https://d9911.org/) · 2025–2026
 
-Исходная иконка: `assets/icons/pistream-1024.png`.
-Готовые PNG, `.icns` и `.ico` входят в репозиторий.
-Для повторного экспорта на macOS: `make icons` (Node.js и системный `sips`).
-Обычная сборка и работа приложения не требуют Node.js.
-
-Скрипт `scripts/build-macos.sh` создаёт `.app` и ZIP, проверяет plist и подпись.
-По умолчанию подпись локальная ad hoc. При наличии Developer ID можно передать
-`PISTREAM_SIGNING_IDENTITY`. Публикация и нотарификация скриптом не выполняются.
-
-Windows: `scripts/build-windows.ps1` подготовлен для GNU toolchain с MSYS2,
-поскольку GMP/MPFR требует C-инструментов. Нужны Rust target
-`x86_64-pc-windows-gnu`, `gcc`, `make`, `m4`, `windres` в PATH.
-Проверка реального EXE и его запуска выполняется на Windows; macOS-сборка этого не подтверждает.
-
-## Консольная совместимость
-
-Прежние `quick_run.sh`, `run_with_monitoring.sh` и тестовые скрипты обращаются к
-отдельной цели `pistream-cli`. Режимы Ultra Scale и потоковая запись остаются
-в консольной версии; они не запускаются из окна автоматически.
-
-```sh
-printf '2\n100\n' | cargo run --release --locked --bin pistream-cli
-```
-
-## Структура
-
-- `src/desktop/` — интерфейс, темы, работа с фоновым расчётом.
-- `src/calculation.rs` — общее отменяемое ядро четырёх алгоритмов.
-- `src/main.rs` — окно приложения.
-- `src/bin/pistream-cli.rs` — прежний консольный интерфейс.
-- `src/domain/`, `src/ports/`, `src/adapters/` — домен и совместимые адаптеры.
-- `assets/`, `packaging/`, `scripts/` — иконки и самостоятельная упаковка.
-
-<details>
-<summary>Предыдущее описание консольной версии</summary>
-
-Ниже сохранён прежний текст проекта. Его таблицы времени и заявления об
-экстремальных объёмах относятся к старой версии и не являются результатами
-проверок настольного приложения 0.2.
-
-# Pi Calculator - Высокоточное вычисление π
-
-Продвинутый калькулятор числа π с множественными оптимизированными алгоритмами.
-
-## 🚀 Новые алгоритмы
-
-### 1. Чудновский (Binary Splitting) - самый быстрый для больших чисел
-- **Сложность**: O(M(n) log n) вместо O(M(n) n)
-- **Рекурсивное разложение ряда**
-- **В разы быстрее для >1000 знаков**
-
-### 2. Формула Мачина - классический быстрый алгоритм
-- **Формула**: π/4 = 4×arctan(1/5) - arctan(1/239)
-- **Отличная производительность для средних значений**
-
-### 3. Алгоритм Борвейна - квадратичная сходимость
-- **Удваивает точность на каждой итерации**
-- **Очень быстрый для небольших и средних значений**
-
-## ⚡ Оптимизации оригинального алгоритма
-
-- Использование `Integer` для точных промежуточных вычислений
-- Правильная обработка неполных операций rug
-- Улучшенная проверка сходимости
-- Оптимизированное управление памятью
-
-## 🎯 Улучшения интерфейса
-
-- **Выбор алгоритма при запуске**
-- **Измерение времени выполнения**
-- **Умный вывод результата**
-- **Возможность сохранения в файл**
-- **Улучшенные прогресс-бары**
-
-## 📊 Производительность
-
-- **Binary Splitting Чудновского**: лучший для >1000 знаков
-- **Борвейн**: отличный для средних значений
-- **Мачин**: хорош для классических вычислений
-- **Оптимизированный наивный**: улучшенная версия оригинала
-
-> **Теперь ваша программа работает в несколько раз быстрее**, особенно для больших количеств знаков! Binary Splitting алгоритм Чудновского является самым быстрым из существующих методов для вычисления π с высокой точностью.
-
-## Настройка в IntelliJ IDEA
-
-### Требования
-
-1. **IntelliJ IDEA** (Community или Ultimate)
-2. **Rust Plugin** - установите из Marketplace:
-   - File → Settings → Plugins
-   - Найдите "Rust" и установите официальный плагин от JetBrains
-
-### Открытие проекта
-
-1. Откройте IntelliJ IDEA
-2. File → Open
-3. Выберите папку `PiStreamTerminal`
-4. IDEA автоматически обнаружит Cargo.toml и настроит проект
-
-### Настройка Run Configuration
-
-Проект уже содержит готовую конфигурацию запуска в `.idea/workspace.xml`:
-
-1. В верхней панели выберите "Run pi-number"
-2. Нажмите зеленую кнопку ▶️ для запуска
-3. Или используйте Shift+F10
-
-### Альтернативная настройка Run Configuration
-
-Если автоматическая конфигурация не работает:
-
-1. Run → Edit Configurations
-2. Нажмите "+" → Cargo Command
-3. Заполните поля:
-   - Name: `Run pi-number`
-   - Command: `run`
-   - Working directory: путь к проекту
-4. Apply → OK
-
-## Использование
-
-### Быстрый старт
-```bash
-cargo run --release  # Рекомендуется для лучшей производительности
-```
-
-При запуске программа предложит:
-1. **Выбрать алгоритм** (1-4, по умолчанию Binary Splitting)
-2. **Ввести количество знаков** после запятой
-
-### Примеры использования
-```bash
-# Автоматический режим с Binary Splitting (самый быстрый)
-echo -e "2\n1000" | cargo run --release
-
-# Тестирование разных алгоритмов
-echo -e "1\n100" | cargo run --release  # Наивный Чудновский
-echo -e "3\n100" | cargo run --release  # Формула Мачина
-echo -e "4\n100" | cargo run --release  # Алгоритм Борвейна
-```
-
-### Рекомендации по выбору алгоритма
-- **< 100 знаков**: Любой алгоритм (рекомендуется Борвейн или Мачин)
-- **100-1000 знаков**: Binary Splitting или Борвейн
-- **> 1000 знаков**: Binary Splitting - безусловно лучший выбор
-
-## Зависимости
-
-- `rug = "1.22"` - Высокоточная арифметика (обертка над GMP/MPFR)
-- `indicatif = "0.17"` - Progress bar для терминала
-- `rayon = "1.8"` - Параллельные вычисления (для будущих улучшений)
-
-## Алгоритмы
-
-### 1. Чудновский (Binary Splitting)
-**Формула**: π = 426880√10005 / Σ[k=0 to ∞] ((-1)^k * (6k)! * (13591409 + 545140134k)) / ((3k)! * (k!)^3 * 640320^(3k))
-
-**Оптимизация**: Binary Splitting рекурсивно разбивает ряд на подинтервалы, сокращая сложность с O(M(n) n) до O(M(n) log n).
-
-### 2. Формула Мачина
-**Формула**: π/4 = 4×arctan(1/5) - arctan(1/239)
-
-Использует разложение arctan в ряд Тейлора для быстрой сходимости.
-
-### 3. Алгоритм Борвейна (AGM)
-Итеративный алгоритм с квадратичной сходимостью, основанный на арифметико-геометрическом среднем.
-
-### 4. Чудновский (наивный)
-Прямая реализация ряда Чудновского с оптимизациями памяти и точности.
-
-## Структура проекта
-
-```
-PiStreamTerminal/
-├── .idea/              # Конфигурация IntelliJ IDEA
-├── src/
-│   ├── main.rs         # Точка входа и пользовательский интерфейс
-│   └── pi.rs           # Реализация алгоритма Чудновских
-├── Cargo.toml          # Зависимости проекта
-└── README.md           # Этот файл
-```
-
-## Производительность
-
-### Сравнительная таблица (приблизительные значения)
-
-| Знаков | Binary Splitting | Борвейн | Мачин | Наивный |
-|--------|------------------|---------|--------|---------|
-| 100    | мгновенно       | мгновенно | мгновенно | мгновенно |
-| 1000   | < 0.1 сек       | < 0.2 сек | < 0.5 сек | < 1 сек |
-| 10000  | < 1 сек         | < 3 сек   | < 10 сек  | < 30 сек |
-| 100000 | < 30 сек        | < 5 мин   | > 10 мин  | > 1 час |
-
-### Особенности производительности
-- **Binary Splitting**: Масштабируется лучше всего для больших чисел
-- **Борвейн**: Отличный компромиз скорости и простоты
-- **Мачин**: Стабильная производительность для средних значений
-- **Наивный**: Базовая реализация с улучшениями
-
-> 💡 **Совет**: Используйте `--release` флаг для максимальной производительности!
-
-</details>
-
-
-## Установщики desktop-приложения
-
-`make setup` → `make doctor` → `make local`: сборка текущих исходников и открытие
-нативного установщика. На Windows: `./package.ps1 setup`, `./package.ps1 doctor`,
-`./package.ps1 local`. Подробные зависимости, пути пакетов, поддержка пробелов,
-проверки и ограничения: [docs/INSTALLERS.md](docs/INSTALLERS.md).
+License: [GNU GPL v3](LICENSE). GMP and MPFR come through the crate [gmp-mpfr-sys](https://crates.io/crates/gmp-mpfr-sys) under their own licenses; installers include the license texts of the libraries.

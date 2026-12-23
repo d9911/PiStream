@@ -154,7 +154,7 @@ cargo bench "Pi Algorithms - Small"
 
 ```bash
 # Полный набор тестов с красивым выводом
-./run_tests.sh
+scripts/run_tests.sh
 ```
 
 ## 🎨 Особенности тестирования

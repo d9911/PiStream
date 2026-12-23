@@ -1,7 +1,8 @@
 #!/bin/bash
+cd "$(dirname -- "$0")/.." || exit 1
 
 # Скрипт для мониторинга вычисления π
-# Использование: ./monitor_pi.sh
+# Использование: scripts/monitor_pi.sh
 
 echo "🔍 Мониторинг вычисления π"
 echo "=========================="
@@ -21,7 +22,7 @@ show_stats() {
     echo "🆔 PID процесса: $PID"
     
     # Показываем использование CPU и памяти
-    ps -p $PID -o pid,ppid,pcpu,pmem,etime,command --no-headers | while read line; do
+    ps -p $PID -o pid= -o ppid= -o pcpu= -o pmem= -o etime= -o command= | while read line; do
         echo "📈 $line"
     done
     

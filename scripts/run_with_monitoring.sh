@@ -1,7 +1,8 @@
 #!/bin/bash
+cd "$(dirname -- "$0")/.." || exit 1
 
 # Скрипт для запуска PiStreamTerminal с мониторингом
-# Использование: ./run_with_monitoring.sh
+# Использование: scripts/run_with_monitoring.sh
 
 echo "🚀 Запуск PiStreamTerminal с улучшенным мониторингом"
 echo "=================================================="
@@ -33,7 +34,7 @@ monitor_process() {
     
     while kill -0 $pid 2>/dev/null; do
         # Получаем статистику процесса
-        local stats=$(ps -p $pid -o pid,ppid,pcpu,pmem,etime,command --no-headers 2>/dev/null)
+        local stats=$(ps -p $pid -o pid= -o ppid= -o pcpu= -o pmem= -o etime= -o command= 2>/dev/null)
         
         if [ -n "$stats" ]; then
             # Показываем статистику каждые 10 секунд
@@ -69,14 +70,15 @@ monitor_process() {
 
 # Запускаем приложение в фоне
 echo "🎯 Запускаем PiStreamTerminal..."
-./target/release/pistream-cli &
+# <&0 keeps the keyboard connected: a background process would otherwise get empty input.
+./target/release/pistream-cli <&0 &
 APP_PID=$!
 
 # Даем время на запуск
 sleep 2
 
 # Проверяем, что процесс запустился
-if ! kill -0 $APP_PID 2>/dev/null; then
+if ! kill -0 $APP_PID 2>/dev/null && ! wait $APP_PID; then
     echo "❌ Процесс не запустился!"
     exit 1
 fi
@@ -98,13 +100,13 @@ echo "🏁 Приложение завершено с кодом: $EXIT_CODE"
 echo ""
 echo "📊 Финальная статистика:"
 if [ -f "pi_stream_200000000_digits.txt" ]; then
-    local file_size=$(ls -lh pi_stream_200000000_digits.txt | awk '{print $5}')
-    local line_count=$(wc -l < pi_stream_200000000_digits.txt)
+    file_size=$(ls -lh pi_stream_200000000_digits.txt | awk '{print $5}')
+    line_count=$(wc -l < pi_stream_200000000_digits.txt)
     echo "📁 Размер файла: $file_size"
     echo "📄 Количество строк: $line_count"
     
     # Показываем первые несколько цифр π
-    local first_digits=$(head -5 pi_stream_200000000_digits.txt | grep -v "^#" | head -1 | cut -d: -f4 | head -c 50)
+    first_digits=$(head -5 pi_stream_200000000_digits.txt | grep -v "^#" | head -1 | cut -d: -f4 | head -c 50)
     if [ -n "$first_digits" ]; then
         echo "🔢 Первые цифры π: 3.$first_digits..."
     fi
