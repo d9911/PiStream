@@ -6,7 +6,7 @@
 
 [![Check](https://github.com/d9911/PiStream/actions/workflows/check.yml/badge.svg)](https://github.com/d9911/PiStream/actions/workflows/check.yml)
 [![Windows](https://github.com/d9911/PiStream/actions/workflows/windows.yml/badge.svg)](https://github.com/d9911/PiStream/actions/workflows/windows.yml)
-![version: 0.2.0](https://img.shields.io/badge/version-0.2.0-E00B41)
+![version: 0.3.0](https://img.shields.io/badge/version-0.3.0-E00B41)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL_v3-A42E2B?logo=gplv3&logoColor=white)](LICENSE)
 ![Last commit](https://img.shields.io/github/last-commit/d9911/PiStream?color=FF385C)
 
@@ -39,7 +39,25 @@
 
 ![100,000 digits in the light theme, then a million digits with another algorithm in the dark theme, then the history](docs/demo.gif)
 
-## Start with one file
+## Install
+
+Take the installer for your system from the [latest release](https://github.com/d9911/PiStream/releases/latest):
+
+| System | File |
+| --- | --- |
+| macOS 11+, Apple silicon | `PiStreamTerminal-…-macos-arm64.dmg` |
+| macOS 11+, Intel | `PiStreamTerminal-…-macos-x86_64.dmg` |
+| Windows x64 | `PiStreamTerminal-…-windows-x86_64-setup.exe` |
+| Ubuntu 22.04 and later | `pistreamterminal_…_amd64.deb` or `…_arm64.deb` |
+| Other Linux | `PiStreamTerminal-…-linux-….tar.gz` |
+
+Before the first computation the program asks you to accept the [terms and disclaimer](packaging/terms/en.txt); on Windows the installer asks this.
+
+The installers have no paid signature, so the system warns about an unknown developer. On macOS allow the program in **System Settings → Privacy & Security → Open Anyway**. `SHA256SUMS` in the release lets you check the file.
+
+**Updating:** press **Проверить обновления** (Check for updates) in the program. It finds the new version on GitHub, downloads the installer, checks its SHA-256, and opens it; on Linux it shows the command to run. Without this press the program does not go online.
+
+## Run from the source code
 
 Get the project, then open the file for your system. It opens the program; if there is no ready build, it makes one first.
 
@@ -87,6 +105,10 @@ Prefer the console? Add `--cli`: `./PiStream-Linux.sh --cli`, `./PiStream-macOS.
 | --- | --- |
 | ![A million digits, done](docs/screenshots/million.png) | ![History of the session](docs/screenshots/history.png) |
 
+| Terms before the first start | A new version is out |
+| --- | --- |
+| ![Terms before the first start](docs/screenshots/terms.png) | ![A new version is out](docs/screenshots/update.png) |
+
 ## The mathematics
 
 **Chudnovsky** adds about 14 digits with every term. *Binary splitting* computes the same sum as a tree of whole numbers; the direct version adds the terms one by one.
@@ -125,6 +147,10 @@ Median of three runs on 23 December 2026: a cloud machine with two cores of an I
 On Windows use `./package.ps1 dev`, `cli`, `check`, or `build`. Installers, requirements, and what was tested: [INSTALLERS.md](docs/INSTALLERS.md) (in Russian). The console version also has Ultra Scale, a mode that writes the digits to a file as it goes.
 
 The tests compare all four algorithms with the π constant of the MPFR library at 1, 5, 10, 50, 100, and 1,000 digits.
+
+### Publishing a version
+
+`make release VERSION=0.4.0` writes the version into every file and prints the Git commands. After the tag `v0.4.0` is pushed, GitHub builds the installers for all systems, tests them, and publishes the release; the programs people already have then see the update. To rehearse without publishing, run the **Release** workflow by hand on the Actions tab.
 
 ## Structure
 

@@ -596,6 +596,12 @@ def windows_package(
         shutil.copy2(source, bundle / filename)
     public_resources(bundle, packages)
     windows_libraries(bundle)
+    terms = stage / "terms"
+    terms.mkdir()
+    for source in (ROOT / "packaging/terms").glob("*.txt"):
+        # Inno Setup reads Unicode text only with a byte order mark.
+        encoding = "utf-8" if source.stem == "version" else "utf-8-sig"
+        (terms / source.name).write_text(source.read_text("utf-8"), encoding)
     compiler = inno()
     if not compiler:
         raise ValueError("Inno Setup 6.3+ is required")
@@ -607,7 +613,7 @@ def windows_package(
         f"/DAppId={CONFIG['identifier']}",
         f"/DExeName={CONFIG['windows_executable']}",
         f"/DAppArch={'arm64' if label == 'aarch64' else 'x64compatible'}",
-        f"/DProjectDir={ROOT}",
+        f"/DTermsDir={terms}",
         f"/DBundleDir={bundle}",
         f"/DOutputDir={stage}",
         f"/DOutputName={installer_name}",
@@ -700,7 +706,12 @@ exit 0
             entry.chmod(0o755 if entry.stat().st_mode & 0o111 else 0o644)
     run("dpkg-deb", "--root-owner-group", "--build", deb, installer)
     run("dpkg-deb", "--info", installer)
-    return bundle, [installer]
+    archive = Path(
+        shutil.make_archive(
+            str(stage / f"{NAME}-{VERSION}-linux-{label}"), "gztar", stage, slug
+        )
+    )
+    return bundle, [installer, archive]
 
 
 def promote(
@@ -861,6 +872,7 @@ def main() -> int:
             ("run", "Open existing release without rebuilding"),
             ("start", "Build and run release"),
             ("cli", "Existing headless CLI, where provided"),
+            ("release", "Set a new version: make release VERSION=1.2.3"),
             ("check", "Existing formatting, Clippy and test checks"),
         ):
             print(f"  {action:8} {meaning}")

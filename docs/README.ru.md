@@ -6,7 +6,7 @@
 
 [![Check](https://github.com/d9911/PiStream/actions/workflows/check.yml/badge.svg)](https://github.com/d9911/PiStream/actions/workflows/check.yml)
 [![Windows](https://github.com/d9911/PiStream/actions/workflows/windows.yml/badge.svg)](https://github.com/d9911/PiStream/actions/workflows/windows.yml)
-![version: 0.2.0](https://img.shields.io/badge/version-0.2.0-E00B41)
+![version: 0.3.0](https://img.shields.io/badge/version-0.3.0-E00B41)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL_v3-A42E2B?logo=gplv3&logoColor=white)](../LICENSE)
 ![Last commit](https://img.shields.io/github/last-commit/d9911/PiStream?color=FF385C)
 
@@ -39,7 +39,25 @@
 
 ![100 000 знаков в светлой теме, потом миллион знаков другим алгоритмом в тёмной теме, потом история](demo.gif)
 
-## Запуск одним файлом
+## Установка
+
+Возьмите установщик для своей системы из [последнего выпуска](https://github.com/d9911/PiStream/releases/latest):
+
+| Система | Файл |
+| --- | --- |
+| macOS 11+, Apple silicon | `PiStreamTerminal-…-macos-arm64.dmg` |
+| macOS 11+, Intel | `PiStreamTerminal-…-macos-x86_64.dmg` |
+| Windows x64 | `PiStreamTerminal-…-windows-x86_64-setup.exe` |
+| Ubuntu 22.04 и новее | `pistreamterminal_…_amd64.deb` или `…_arm64.deb` |
+| Другой Linux | `PiStreamTerminal-…-linux-….tar.gz` |
+
+Перед первым расчётом программа попросит принять [условия и отказ от ответственности](../packaging/terms/ru.txt); на Windows об этом спрашивает установщик.
+
+У установщиков нет платной подписи, поэтому система предупредит о неизвестном разработчике. На macOS разрешите программу в **Системные настройки → Конфиденциальность и безопасность → Всё равно открыть**. Проверить файл можно по `SHA256SUMS` из выпуска.
+
+**Обновление:** нажмите в программе **«Проверить обновления»**. Она найдёт новую версию на GitHub, скачает установщик, сверит SHA-256 и откроет его; на Linux покажет команду для установки. Без этого нажатия программа в сеть не выходит.
+
+## Запуск из исходного кода
 
 Скачайте проект и откройте файл для своей системы. Он открывает программу, а если готовой сборки нет, сначала собирает её.
 
@@ -87,6 +105,10 @@
 | --- | --- |
 | ![Миллион знаков готов](screenshots/million.png) | ![История сессии](screenshots/history.png) |
 
+| Условия перед первым запуском | Вышла новая версия |
+| --- | --- |
+| ![Условия перед первым запуском](screenshots/terms.png) | ![Вышла новая версия](screenshots/update.png) |
+
 ## Математика
 
 **Ряд Чудновских** добавляет около 14 знаков с каждым членом. *Binary splitting* считает ту же сумму деревом целых чисел, а прямой вариант складывает члены по одному.
@@ -125,6 +147,10 @@ $$\frac{\pi}{4}=4\arctan\frac{1}{5}-\arctan\frac{1}{239}$$
 На Windows используйте `./package.ps1 dev`, `cli`, `check` или `build`. Установщики, требования и что было проверено: [INSTALLERS.md](INSTALLERS.md). В консольной версии есть ещё режим Ultra Scale, который пишет знаки в файл по ходу расчёта.
 
 Тесты сравнивают все четыре алгоритма с константой π из библиотеки MPFR на 1, 5, 10, 50, 100 и 1 000 знаков.
+
+### Выпуск новой версии
+
+`make release VERSION=0.4.0` записывает версию во все файлы и печатает команды Git. После отправки тега `v0.4.0` GitHub собирает установщики для всех систем, проверяет их и публикует выпуск, а уже установленные программы видят обновление. Чтобы проверить сборку без публикации, запустите **Release** вручную на вкладке Actions.
 
 ## Структура
 

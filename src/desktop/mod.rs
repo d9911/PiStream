@@ -1,4 +1,6 @@
 pub mod appearance;
+mod terms;
+mod update;
 
 use crate::{
     calculation::{self, Cancellation},
@@ -7,12 +9,14 @@ use crate::{
 use appearance::{grouped, Palette, Theme};
 use eframe::egui::{self, Align, Color32, FontId, Layout, RichText, Stroke};
 use std::{
+    path::Path,
     sync::{
         mpsc::{self, Receiver, TryRecvError},
         Arc,
     },
     time::{Duration, Instant},
 };
+use update::{State, Updater};
 
 const ALGORITHMS: [Algorithm; 4] = [
     Algorithm::ChudnovskyBinarySplitting,
@@ -79,6 +83,10 @@ pub struct App {
     status: String,
     error: Option<String>,
     help: bool,
+    terms_accepted: bool,
+    terms_read: bool,
+    updater: Updater,
+    update_window: bool,
 }
 
 impl App {
@@ -106,6 +114,10 @@ impl App {
             status: "Готово к вычислению".into(),
             error: None,
             help: false,
+            terms_accepted: terms::accepted(),
+            terms_read: false,
+            updater: Updater::default(),
+            update_window: false,
         }
     }
     fn start(&mut self, ctx: &egui::Context) {
@@ -269,8 +281,12 @@ impl App {
                         }
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui.button("Проверить обновления").clicked() {
+                            self.update_window = true;
+                            self.updater.check(ctx);
+                        }
                         ui.label(
-                            RichText::new("Работает без интернета")
+                            RichText::new("Считает без интернета")
                                 .size(12.0)
                                 .color(p.muted),
                         );
@@ -570,6 +586,179 @@ impl App {
             self.tab = Tab::Calculate;
         }
     }
+    fn terms(&mut self, root: &mut egui::Ui, ctx: &egui::Context, p: Palette) {
+        let frame = || {
+            egui::Frame::new()
+                .fill(p.canvas)
+                .inner_margin(egui::Margin::symmetric(28, 16))
+        };
+        egui::Panel::bottom("terms-answer")
+            .frame(frame())
+            .show(root, |ui| {
+                ui.scope(|ui| {
+                    // The shared border is too pale for a lone checkbox.
+                    let widgets = &mut ui.visuals_mut().widgets;
+                    for state in [&mut widgets.inactive, &mut widgets.hovered] {
+                        state.bg_stroke = Stroke::new(1.5, p.muted);
+                        state.corner_radius = 4.into();
+                    }
+                    ui.checkbox(
+                        &mut self.terms_read,
+                        "Я прочитал(а) условия и принимаю их, включая отказ от ответственности",
+                    );
+                });
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    if ui
+                        .add_enabled(
+                            self.terms_read,
+                            egui::Button::new("Продолжить").min_size(egui::vec2(140.0, 44.0)),
+                        )
+                        .clicked()
+                    {
+                        self.terms_accepted = true;
+                        if let Err(e) = terms::accept() {
+                            self.status =
+                                format!("Согласие не сохранилось, программа спросит ещё раз: {e}");
+                        }
+                    }
+                    if ui
+                        .add(egui::Button::new("Не принимаю").min_size(egui::vec2(140.0, 44.0)))
+                        .on_hover_text("Программа закроется")
+                        .clicked()
+                    {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    }
+                });
+            });
+        egui::CentralPanel::default()
+            .frame(frame())
+            .show(root, |ui| {
+                ui.heading("Прежде чем начать");
+                ui.add_space(12.0);
+                egui::ScrollArea::vertical()
+                    .id_salt("terms")
+                    .auto_shrink(false)
+                    .show(ui, |ui| ui.label(terms::TEXT));
+            });
+    }
+    fn update(&mut self, ctx: &egui::Context, p: Palette) {
+        let mut open = self.update_window;
+        let mut later = false;
+        egui::Window::new("Обновление")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .frame(egui::Frame::window(&ctx.global_style()).inner_margin(20))
+            .show(ctx, |ui| {
+                ui.set_width(420.0);
+                let current = env!("CARGO_PKG_VERSION");
+                match self.updater.state() {
+                    State::Idle => {
+                        ui.label(format!("Установлена версия {current}."));
+                        if ui.button("Проверить обновления").clicked() {
+                            self.updater.check(ctx);
+                        }
+                    }
+                    State::Checking => {
+                        ui.horizontal(|ui| {
+                            ui.spinner();
+                            ui.label("Ищу новую версию на GitHub…");
+                        });
+                    }
+                    State::UpToDate => {
+                        ui.label(format!("У вас последняя версия: {current}."));
+                    }
+                    State::Available(release) => {
+                        ui.label(
+                            RichText::new(format!("Вышла версия {}", release.version))
+                                .size(18.0)
+                                .strong(),
+                        );
+                        ui.label(format!(
+                            "У вас {current}. Установщик займёт {:.1} МБ и сохранится в папке загрузок.",
+                            megabytes(release.size)
+                        ));
+                        ui.hyperlink_to("Что изменилось", update::RELEASES_PAGE);
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
+                            if ui.button("Скачать").clicked() {
+                                self.updater.download(ctx, release);
+                            }
+                            later = ui.button("Позже").clicked();
+                        });
+                    }
+                    State::Downloading(release) => {
+                        let received = self.updater.received();
+                        ui.label(format!("Скачиваю версию {}…", release.version));
+                        ui.add(
+                            egui::ProgressBar::new(received as f32 / release.size as f32).text(
+                                format!(
+                                    "{:.1} из {:.1} МБ",
+                                    megabytes(received),
+                                    megabytes(release.size)
+                                ),
+                            ),
+                        );
+                        if ui.button("Отменить").clicked() {
+                            self.updater.cancel();
+                        }
+                        ctx.request_repaint_after(Duration::from_millis(100));
+                    }
+                    State::Ready(path) => self.install(ui, ctx, &path),
+                    State::Failed(error) => {
+                        ui.colored_label(p.error, error);
+                        ui.horizontal(|ui| {
+                            if ui.button("Проверить ещё раз").clicked() {
+                                self.updater.check(ctx);
+                            }
+                            ui.hyperlink_to("Открыть страницу загрузки", update::RELEASES_PAGE);
+                        });
+                    }
+                }
+            });
+        self.update_window = open && !later;
+    }
+    fn install(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, path: &Path) {
+        ui.label(
+            RichText::new("Установщик скачан и проверен")
+                .size(18.0)
+                .strong(),
+        );
+        if cfg!(target_os = "linux") {
+            ui.label("Закройте программу и выполните в терминале:");
+            let command = update::linux_command(path);
+            ui.label(RichText::new(&command).monospace());
+            if ui.button("Копировать команду").clicked() {
+                ctx.copy_text(command);
+            }
+            return;
+        }
+        ui.label(if cfg!(target_os = "macos") {
+            "Программа закроется и откроется образ. Перетащите PiStreamTerminal в Applications и подтвердите замену."
+        } else {
+            "Программа закроется и откроется установщик."
+        });
+        ui.label("История этой сессии не сохранится.");
+        if ui
+            .add_enabled(
+                self.session.is_none(),
+                egui::Button::new("Установить и закрыть программу"),
+            )
+            .on_disabled_hover_text("Дождитесь конца расчёта или остановите его")
+            .clicked()
+        {
+            match update::open_installer(path) {
+                Ok(()) => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+                Err(e) => self.error = Some(format!("Не удалось открыть установщик: {e}")),
+            }
+        }
+    }
+}
+
+fn megabytes(bytes: u64) -> f64 {
+    bytes as f64 / 1_000_000.0
 }
 
 impl eframe::App for App {
@@ -577,6 +766,10 @@ impl eframe::App for App {
         let ctx = root.ctx().clone();
         self.poll();
         let p = self.theme.palette();
+        if !self.terms_accepted {
+            self.terms(root, &ctx, p);
+            return;
+        }
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter)) {
             self.start(&ctx);
         }
@@ -668,9 +861,10 @@ impl eframe::App for App {
             ui.set_max_width(440.0);ui.label("Локальный калькулятор числа π с четырьмя алгоритмами и произвольной точностью.");ui.add_space(12.0);
             ui.label("1. Выберите алгоритм и количество знаков.\n2. Нажмите «Вычислить π» или ⌘/Ctrl+Enter.\n3. Скопируйте результат или сохраните его в .txt.");ui.add_space(12.0);
             ui.label("Отмена: кнопка «Остановить» или Esc. Проверка отмены выполняется между математическими операциями.");ui.add_space(12.0);
-            ui.label("Расчёты выполняются на компьютере. Результаты и настройки не отправляются в сеть.");ui.add_space(12.0);
+            ui.label("Расчёты выполняются на компьютере. Результаты и настройки не отправляются в сеть. К GitHub программа обращается, только когда вы проверяете или скачиваете обновление.");ui.add_space(12.0);
             ui.label("Режимы Ultra Scale и потоковая запись доступны отдельно: cargo run --bin pistream-cli --release.");
         });
+        self.update(&ctx, p);
         if self.session.is_some() {
             ctx.request_repaint_after(Duration::from_millis(50));
         }

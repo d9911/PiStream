@@ -49,7 +49,7 @@ make local
 Для текущей arm64-сборки результаты:
 
 - `dist/PiStreamTerminal.app`;
-- `dist/PiStreamTerminal-0.2.0-macos-arm64.dmg`;
+- `dist/PiStreamTerminal-0.3.0-macos-arm64.dmg`;
 - `dist/PiStreamTerminal-macos-arm64.zip`.
 
 В окне DMG перетащите приложение в Applications, подтвердите замену при обновлении
@@ -87,7 +87,7 @@ $env:PATH = "C:\msys64\mingw64\bin;C:\msys64\usr\bin;" + $env:PATH
 
 Результаты: `dist/windows-x64/PiStreamTerminal.exe`, `pistream-cli.exe` рядом,
 `dist/PiStreamTerminal-windows-x64.zip` и
-`dist/PiStreamTerminal-0.2.0-windows-x86_64-setup.exe`.
+`dist/PiStreamTerminal-0.3.0-windows-x86_64-setup.exe`.
 Реальные DLL-импорты обоих EXE и включённых DLL проверяются рекурсивно. Отсутствующая
 несистемная DLL останавливает упаковку. Не предполагается, что установлен MSYS2.
 
@@ -106,7 +106,7 @@ sudo apt-get install build-essential m4 diffutils pkg-config python3 python3-ven
 make setup
 make doctor
 make build
-sudo apt install ./dist/pistreamterminal_0.2.0_arm64.deb
+sudo apt install ./dist/pistreamterminal_0.3.0_arm64.deb
 ```
 
 На amd64 имя пакета заканчивается на `_amd64.deb`; сборка должна выполняться
@@ -162,3 +162,20 @@ GMP из временного каталога без пробелов, испо
 Дополнительная macOS-проверка завершена: полноценный DMG построен из каталога с пробелами и отдельного `CARGO_TARGET_DIR` с пробелами; GUI и CLI получены именно в заданном target. Штатные C-проверки GMP/MPFR/MPC при предварительном заполнении кэша прошли без отключения.
 
 Итоговая упаковка включает эту публичную инструкцию. Дополнительно проверен откат при искусственной ошибке продвижения файлов: прежние .app, установщики и manifest восстановлены; output-symlink отклоняется до замены. Повторная проверка активного экземпляра выполняется непосредственно перед продвижением.
+
+## Выпуск и обновления
+
+- `make release VERSION=1.2.3` (на Windows `./package.ps1 release -Version 1.2.3`) меняет версию в `Cargo.toml`, `Cargo.lock` и трёх README и печатает команды Git. Сам скрипт Git не запускает.
+- Тег `v1.2.3` запускает `.github/workflows/release.yml`: macOS arm64 и Intel, Windows x64, Ubuntu 22.04 amd64 и arm64. Если хоть одна сборка не удалась, выпуск не публикуется.
+- `scripts/release.py manifest` создаёт `latest.json` и `SHA256SUMS`. По `latest.json` программа узнаёт о новой версии, но только после нажатия «Проверить обновления».
+- Контрольная сумма защищает от повреждения файла. Она лежит там же, где установщик, поэтому не заменяет платную подпись Apple или Windows.
+
+## Согласие с условиями
+
+Тексты: `packaging/terms/ru.txt`, `en.txt`, `es.txt`. На Windows их показывает установщик, на macOS и Linux — программа при первом запуске. Ответ хранится в файле `accepted-terms`: `%LOCALAPPDATA%\PiStreamTerminal`, `~/Library/Application Support/PiStreamTerminal` или `~/.config/pistreamterminal`. Если смысл условий изменился, увеличьте число в `packaging/terms/version.txt`: программа спросит снова.
+
+## Проверка 23 декабря 2026
+
+- Ubuntu 24.04 amd64: `.deb` собран, установлен и удалён, CLI из него считает верно; 57 тестов прошли, один пропущен. Обновление проверено в окне с локальным сервером: версия найдена, `.deb` скачан, сумма совпала. Запрос к настоящему GitHub тоже проходит.
+- Установщик Windows собран в Inno Setup под Wine с программой-заглушкой: страница согласия на русском и испанском, установка, отметка о согласии и удаление работают. Настоящая сборка на Windows ещё не проверена.
+- macOS в этой версии не проверялась.
