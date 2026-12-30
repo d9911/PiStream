@@ -99,7 +99,7 @@ GMP и MPFR собираются из исходного кода пакета `
 1. [Settings → Developer settings → Fine-grained tokens](https://github.com/settings/personal-access-tokens/new): только репозиторий PiStream, право **Contents: Read and write**.
 2. В PiStream: **Settings → Secrets and variables → Actions → New repository secret**, имя `RELEASE_TOKEN`.
 
-Без ключа всё работает как раньше.
+Ключ нужен до push: GitHub читает его, когда ставит запуск в очередь. Без ключа выпуск выйдет от имени `github-actions`. С просроченным ключом публикация не пройдёт: создайте новый и отправьте ту же версию ещё раз.
 
 ## 🔄 Как ставится обновление
 
