@@ -30,6 +30,8 @@ pub enum Way {
     MacImage,
     /// The file of the running AppImage is replaced.
     AppImage(PathBuf),
+    /// The setup file replaces the folder where it once put the program.
+    LinuxSetup(PathBuf),
     /// A package needs the administrator, so the user runs a command.
     LinuxCommand,
 }
@@ -51,7 +53,12 @@ pub fn way() -> Way {
     // The AppImage loader names its own file in this variable.
     match env::var_os("APPIMAGE").map(PathBuf::from) {
         Some(image) if image.is_file() => Way::AppImage(image),
-        _ => Way::LinuxCommand,
+        _ => match env::current_exe() {
+            Ok(program) if program.with_file_name("installed-files").is_file() => {
+                Way::LinuxSetup(program.parent().unwrap_or(&program).into())
+            }
+            _ => Way::LinuxCommand,
+        },
     }
 }
 
@@ -69,6 +76,11 @@ pub fn start(way: &Way, file: &Path, after_exit: &AfterExit) -> io::Result<()> {
         Way::AppImage(image) => {
             replace(image, file)?;
             after_exit.set(Command::new(image));
+        }
+        Way::LinuxSetup(folder) => {
+            let mut setup = Command::new("sh");
+            setup.arg(file).arg("--update").arg(folder);
+            after_exit.set(setup);
         }
         Way::LinuxCommand => {}
     }

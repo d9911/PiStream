@@ -20,24 +20,29 @@ UninstallDisplayIcon={app}\{#ExeName}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-ShowLanguageDialog=auto
+; A person sees every step: language, greeting, what will be installed, terms, folder, result.
+ShowLanguageDialog=yes
+DisableWelcomePage=no
+DisableDirPage=no
 DisableProgramGroupPage=yes
+WizardImageFile={#PictureDir}\wizard.bmp,{#PictureDir}\wizard-2x.bmp
+WizardSmallImageFile={#PictureDir}\wizard-small.bmp,{#PictureDir}\wizard-small-2x.bmp
 [Languages]
-Name: "en"; MessagesFile: "compiler:Default.isl"; LicenseFile: "{#TermsDir}\en.txt"
-Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"; LicenseFile: "{#TermsDir}\es.txt"
-Name: "pt"; MessagesFile: "compiler:Languages\Portuguese.isl"; LicenseFile: "{#TermsDir}\pt.txt"
-Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"; LicenseFile: "{#TermsDir}\pt.txt"
-Name: "de"; MessagesFile: "compiler:Languages\German.isl"; LicenseFile: "{#TermsDir}\de.txt"
-Name: "fr"; MessagesFile: "compiler:Languages\French.isl"; LicenseFile: "{#TermsDir}\fr.txt"
-Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"; LicenseFile: "{#TermsDir}\ja.txt"
-Name: "uk"; MessagesFile: "compiler:Languages\Ukrainian.isl"; LicenseFile: "{#TermsDir}\uk.txt"
-Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"; LicenseFile: "{#TermsDir}\ru.txt"
+Name: "en"; MessagesFile: "compiler:Default.isl"; LicenseFile: "{#TermsDir}\en.txt"; InfoBeforeFile: "{#NoticeDir}\en-before.txt"; InfoAfterFile: "{#NoticeDir}\en-after.txt"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"; LicenseFile: "{#TermsDir}\es.txt"; InfoBeforeFile: "{#NoticeDir}\es-before.txt"; InfoAfterFile: "{#NoticeDir}\es-after.txt"
+Name: "pt"; MessagesFile: "compiler:Languages\Portuguese.isl"; LicenseFile: "{#TermsDir}\pt.txt"; InfoBeforeFile: "{#NoticeDir}\pt-before.txt"; InfoAfterFile: "{#NoticeDir}\pt-after.txt"
+Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"; LicenseFile: "{#TermsDir}\pt.txt"; InfoBeforeFile: "{#NoticeDir}\pt-before.txt"; InfoAfterFile: "{#NoticeDir}\pt-after.txt"
+Name: "de"; MessagesFile: "compiler:Languages\German.isl"; LicenseFile: "{#TermsDir}\de.txt"; InfoBeforeFile: "{#NoticeDir}\de-before.txt"; InfoAfterFile: "{#NoticeDir}\de-after.txt"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"; LicenseFile: "{#TermsDir}\fr.txt"; InfoBeforeFile: "{#NoticeDir}\fr-before.txt"; InfoAfterFile: "{#NoticeDir}\fr-after.txt"
+Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"; LicenseFile: "{#TermsDir}\ja.txt"; InfoBeforeFile: "{#NoticeDir}\ja-before.txt"; InfoAfterFile: "{#NoticeDir}\ja-after.txt"
+Name: "uk"; MessagesFile: "compiler:Languages\Ukrainian.isl"; LicenseFile: "{#TermsDir}\uk.txt"; InfoBeforeFile: "{#NoticeDir}\uk-before.txt"; InfoAfterFile: "{#NoticeDir}\uk-after.txt"
+Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"; LicenseFile: "{#TermsDir}\ru.txt"; InfoBeforeFile: "{#NoticeDir}\ru-before.txt"; InfoAfterFile: "{#NoticeDir}\ru-after.txt"
 ; Older versions of Inno Setup lack these two; such users see English.
 #if FileExists(AddBackslash(CompilerPath) + "Languages\Korean.isl")
-Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"; LicenseFile: "{#TermsDir}\ko.txt"
+Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"; LicenseFile: "{#TermsDir}\ko.txt"; InfoBeforeFile: "{#NoticeDir}\ko-before.txt"; InfoAfterFile: "{#NoticeDir}\ko-after.txt"
 #endif
 #if FileExists(AddBackslash(CompilerPath) + "Languages\ChineseSimplified.isl")
-Name: "zh"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"; LicenseFile: "{#TermsDir}\zh.txt"
+Name: "zh"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"; LicenseFile: "{#TermsDir}\zh.txt"; InfoBeforeFile: "{#NoticeDir}\zh-before.txt"; InfoAfterFile: "{#NoticeDir}\zh-after.txt"
 #endif
 
 [Files]

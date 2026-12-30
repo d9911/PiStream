@@ -72,11 +72,8 @@ jobs:
         with:
           name: linux-${{ matrix.label }}
           path: |
-            build/*.AppImage
-            build/*.deb
-            build/*.rpm
-            build/*.pkg.tar.zst
-            build/*.tar.gz
+            build/installers
+            build/portable
           if-no-files-found: error
 
   other-linux:
@@ -98,7 +95,7 @@ jobs:
       - name: Install the package and compute
         run: |
           docker run --rm -v "$PWD:/project" -w /project ${{ matrix.image }} \
-            sh -c '${{ matrix.install }} ./build/${{ matrix.file }} && sh tools/tests/compute.sh pistream-cli'
+            sh -c '${{ matrix.install }} ./build/installers/${{ matrix.file }} && sh tools/tests/compute.sh pistream-cli'
 
   macos:
     needs: plan
@@ -124,14 +121,14 @@ jobs:
           python tools/project.py setup
       - name: Build and package
         run: python tools/project.py build
-      - name: Compute with the finished application
-        run: sh tools/tests/compute.sh build/PiStreamTerminal.app/Contents/MacOS/pistream-cli
+      - name: Install the package and compute
+        run: sh tools/tests/macos-files.sh build 3
       - uses: actions/upload-artifact@v7
         with:
           name: macos-${{ matrix.label }}
           path: |
-            build/*.dmg
-            build/*.zip
+            build/installers
+            build/portable
           if-no-files-found: error
 
   macos-universal:
@@ -153,11 +150,11 @@ jobs:
         run: |
           python tools/project.py setup
           python tools/project.py universal
-          sh tools/tests/compute.sh build/PiStreamTerminal.app/Contents/MacOS/pistream-cli
+          sh tools/tests/macos-files.sh build 9
       - uses: actions/upload-artifact@v7
         with:
           name: macos-universal
-          path: build/*-universal.*
+          path: build/*/*-universal.*
           if-no-files-found: error
 
   windows-programs:
@@ -175,7 +172,7 @@ jobs:
       - name: Install Rust and the tools for GMP
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends m4 build-essential
+          sudo apt-get install -y --no-install-recommends m4 nasm build-essential
           rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
           rustup default "$RUST_TOOLCHAIN"
       - name: Compile
@@ -203,14 +200,14 @@ jobs:
         run: python tools/project.py windows-package
       - name: Install, compute and remove
         run: |
-          tools/tests/windows-setup.ps1 build x86_64
-          tools/tests/windows-setup.ps1 build x86
+          tools/tests/windows-setup.ps1 build/installers x86_64
+          tools/tests/windows-setup.ps1 build/installers x86
       - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: |
-            build/*.exe
-            build/*.zip
+            build/installers
+            build/portable
           if-no-files-found: error
 
   release:
@@ -230,6 +227,9 @@ jobs:
           merge-multiple: true
       - name: Checksums, list of updates and notes
         run: |
+          # A release has no folders.
+          find files -mindepth 2 -type f -exec mv {} files ';'
+          find files -mindepth 1 -type d -empty -delete
           python3 tools/release.py manifest files "$TAG"
           python3 tools/release.py notes files "$TAG" > notes.md
       - name: Publish

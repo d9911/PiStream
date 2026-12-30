@@ -6,6 +6,7 @@ import os
 import shutil
 from pathlib import Path
 
+from . import notice
 from .common import (
     APP,
     BIN,
@@ -131,6 +132,10 @@ def windows_package(
         # Inno Setup reads Unicode text only with a byte order mark.
         encoding = "utf-8" if source.stem == "version" else "utf-8-sig"
         (terms / source.name).write_text(source.read_text("utf-8"), encoding)
+    for language in notice.LANGUAGES:
+        for name in ("before", "after"):
+            text = notice.part(language, name)
+            (terms / f"{language}-{name}.txt").write_text(text, "utf-8-sig")
     archive = Path(
         shutil.make_archive(
             str(stage / f"{NAME}-{VERSION}-windows-{label}"), "zip", stage, bundle.name
@@ -153,6 +158,8 @@ def windows_package(
         f"/DExeName={CONFIG['windows_executable']}",
         f"/DAppArch={ARCHITECTURES[label]}",
         f"/DTermsDir={terms}",
+        f"/DNoticeDir={terms}",
+        f"/DPictureDir={PACKAGING / 'windows'}",
         f"/DBundleDir={bundle}",
         f"/DOutputDir={stage}",
         f"/DOutputName={installer_name}",

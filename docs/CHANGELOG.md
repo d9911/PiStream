@@ -6,7 +6,8 @@ Each part is also the text of its release on GitHub, so describe a version here 
 
 ### ✨ New
 
-- 📦 The first release with files for Windows, macOS and Linux: 25 of them. New are Windows on ARM64 (Snapdragon) and the old 32-bit Windows 10.
+- 📦 The first release with files for Windows, macOS and Linux: 30 of them. New are Windows on ARM64 (Snapdragon) and the old 32-bit Windows 10.
+- 🧭 Real installers for every system: `setup.exe` for Windows, `.pkg` for macOS, `setup.run`, DEB, RPM and a package for Arch on Linux. The wizards say what will be installed, show the terms and the first steps in your language; on Windows and with `setup.run` you choose the folder.
 - 🏗️ `command\Build.cmd` builds the files for every system on one Windows computer, without GitHub.
 - 🔄 Updates from the program. An installed copy on Windows updates itself and opens again, an AppImage replaces its own file and opens again, macOS shows the disk image, Linux packages show the command to run.
 - 🔔 The program can look for updates by itself: at every start, once a day or once a week. This is off until you turn it on, and until then the program makes no requests. When a new version is out, a button with its number appears at the top.

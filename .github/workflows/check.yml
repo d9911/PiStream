@@ -52,14 +52,16 @@ jobs:
         run: call command\Build.cmd
       - name: Install, compute, update and remove
         run: |
-          tools/tests/windows-setup.ps1 build x86_64
-          tools/tests/windows-setup.ps1 build x86
+          tools/tests/windows-setup.ps1 build/installers x86_64
+          tools/tests/windows-setup.ps1 build/installers x86
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: build
           path: |
-            build/*.*
+            build/installers
+            build/portable
+            build/logs
             app/target/packaging/cross/logs
           retention-days: 7
 
@@ -81,9 +83,9 @@ jobs:
       - name: Install the DEB, open the window and compute
         run: |
           mkdir one
-          find files -name '*-linux-${{ matrix.label }}.*' -exec mv {} one ';'
+          find files -name '*-linux-${{ matrix.label }}[.-]*' -exec mv {} one ';'
           find files -name '*_${{ matrix.debian }}.deb' -exec mv {} one ';'
-          chmod +x one/*.AppImage
+          chmod +x one/*.AppImage one/*.run
           apt-get update -qq
           apt-get install -y -qq desktop-file-utils
           sh tools/tests/linux-packages.sh one
@@ -96,7 +98,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with: { name: build, path: files }
       - name: Check the images and signatures, compute
-        run: sh tools/tests/macos-files.sh files
+        run: sh tools/tests/macos-files.sh files 9
 
   windows-arm-files:
     needs: windows-build

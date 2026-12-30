@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from . import macos_pkg
 from .common import (
     APP,
     BIN,
@@ -137,14 +138,42 @@ def mac_package(
     run("hdiutil", "verify", dmg)
     archive = stage / f"{NAME}-{VERSION}-macos-{label}.zip"
     run("ditto", "-c", "-k", "--norsrc", "--keepParent", app, archive)
-    return app, [dmg, archive]
+    return app, [installer(stage, app, label), dmg, archive]
+
+
+def installer(stage: Path, app: Path, label: str) -> Path:
+    """The same installer as in macos_pkg.py, made by the tools of Apple."""
+    root, pages, parts = (
+        stage / name for name in ("pkg-root", "pkg-pages", "pkg-parts")
+    )
+    parts.mkdir()
+    run("ditto", app, root / app.name)
+    macos_pkg.write_resources(pages)
+    components = parts / "components.plist"
+    rules = {"RootRelativeBundlePath": app.name, "BundleIsRelocatable": False}
+    components.write_bytes(plistlib.dumps([rules]))
+    run(
+        *("pkgbuild", "--root", root, "--component-plist", components),
+        *("--identifier", CONFIG["identifier"], "--version", VERSION),
+        *("--install-location", "/Applications", parts / f"{NAME}.pkg"),
+    )
+    size = sum(path.stat().st_size for path in app.rglob("*") if path.is_file())
+    page = stage / "distribution.xml"
+    text = macos_pkg.distribution(macos_pkg.HOSTS[label], size // 1024)
+    page.write_text(text, "utf-8")
+    output = stage / f"{NAME}-{VERSION}-macos-{label}.pkg"
+    run(
+        *("productbuild", "--distribution", page, "--resources", pages),
+        *("--package-path", parts, output),
+    )
+    return output
 
 
 def universal_package(stage: Path, folder: Path) -> tuple[Path, list[Path]]:
     """One application for both processors, from the finished archives of each of them."""
     apps = []
     for label in ("arm64", "x86_64"):
-        archive = folder / f"{NAME}-{VERSION}-macos-{label}.zip"
+        archive = folder / "portable" / f"{NAME}-{VERSION}-macos-{label}.zip"
         if not archive.is_file():
             raise ValueError(f"Build both processors first, missing: {archive.name}")
         run("ditto", "-x", "-k", archive, stage / label)

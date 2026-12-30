@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks disk images, archives and signatures made on another system: macos-files.sh FOLDER
+# Tries every file for macOS: installers, disk images, archives. macos-files.sh FOLDER [HOW MANY]
 set -eu
 folder=$(CDPATH='' cd -- "$1" && pwd)
 tests=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
@@ -32,6 +32,22 @@ for image in $(find "$folder" -name '*.dmg'); do
     count=$((count + 1))
 done
 # shellcheck disable=SC2044
+for setup in $(find "$folder" -name '*.pkg'); do
+    echo "== ${setup##*/}"
+    pkgutil --expand "$setup" "$scratch/expanded"
+    lsbom "$scratch/expanded/PiStreamTerminal.pkg/Bom" | grep -q PiStreamTerminal.app
+    rm -rf "$scratch/expanded"
+    case "$setup" in
+        *-arm64.pkg) [ "$processor" = arm64 ] || { count=$((count + 1)); continue; } ;;
+    esac
+    sudo installer -pkg "$setup" -target /
+    check /Applications/PiStreamTerminal.app
+    pkgutil --pkg-info org.d9911.pistreamterminal
+    sudo rm -rf /Applications/PiStreamTerminal.app
+    sudo pkgutil --forget org.d9911.pistreamterminal
+    count=$((count + 1))
+done
+# shellcheck disable=SC2044
 for archive in $(find "$folder" -name '*-macos-*.zip'); do
     echo "== ${archive##*/}"
     ditto -x -k "$archive" "$scratch"
@@ -48,5 +64,5 @@ for archive in $(find "$folder" -name '*-macos-*.zip'); do
     rm -rf "$scratch/PiStreamTerminal.app"
     count=$((count + 1))
 done
-[ "$count" -eq 6 ] || { echo "Expected 6 files for macOS, found $count" >&2; exit 1; }
+[ "$count" -eq "${2:-9}" ] || { echo "Expected ${2:-9} files for macOS, found $count" >&2; exit 1; }
 echo "OK: $count files for macOS."

@@ -1,0 +1,37 @@
+[before]
+PiStreamTerminal {version} 在你的电脑上计算 π，最多一百万位。
+
+将会安装
+• 带窗口的程序和控制台版本 pistream-cli
+• 程序菜单中的一项；只有在你需要时才创建桌面图标
+• 除此之外没有别的：没有服务，也不随系统启动
+
+须知
+• 在 Windows 和 Linux 上不需要管理员权限。
+• 程序无需联网。只有当你点击按钮或在设置中开启自动检查时，它才会查找更新。
+• 同一文件夹中的旧版本会被替换。你的设置和保存的结果会保留。
+• 安装程序没有付费签名，因此系统可能会提示开发者未知。
+
+[after]
+PiStreamTerminal {version} 已安装。
+
+开始使用
+1. 从程序菜单打开 PiStreamTerminal。
+2. 选择算法和位数，然后点击“计算 π”。
+3. 复制结果或保存为 .txt。
+
+以后
+• 更新：顶部的齿轮 → 更新 → 检查更新。
+• 语言和主题：齿轮 → 外观。
+• 卸载：与系统中的其他程序相同。保存的结果不会被删除。
+
+问题与想法：https://github.com/d9911/PiStream/issues
+
+[labels]
+accept=你接受使用条款吗？
+folder=程序文件夹
+installed=已安装到
+cancelled=安装已取消
+remove=要从此文件夹中删除 PiStreamTerminal 吗？
+removed=已删除
+close=请关闭 PiStreamTerminal 后重试

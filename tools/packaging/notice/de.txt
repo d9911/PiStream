@@ -1,0 +1,37 @@
+[before]
+PiStreamTerminal {version} berechnet bis zu einer Million Stellen von π auf deinem Computer.
+
+Was installiert wird
+• das Programm mit Fenster und die Konsolenversion pistream-cli
+• ein Eintrag im Programmmenü; ein Symbol auf dem Desktop nur auf Wunsch
+• sonst nichts: keine Dienste, kein Start mit dem System
+
+Gut zu wissen
+• Unter Windows und Linux sind keine Administratorrechte nötig.
+• Das Programm arbeitet ohne Internet. Nach Updates sucht es nur, wenn du die Taste drückst oder die automatische Suche in den Einstellungen einschaltest.
+• Eine ältere Version im selben Ordner wird ersetzt. Einstellungen und gespeicherte Ergebnisse bleiben.
+• Das Installationsprogramm hat keine bezahlte Signatur, deshalb kann das System vor einem unbekannten Entwickler warnen.
+
+[after]
+PiStreamTerminal {version} ist installiert.
+
+Erste Schritte
+1. Öffne PiStreamTerminal im Programmmenü.
+2. Wähle Algorithmus und Stellenzahl und drücke „π berechnen“.
+3. Kopiere das Ergebnis oder speichere es als .txt.
+
+Später
+• Updates: das Zahnrad oben → Updates → Nach Updates suchen.
+• Sprache und Design: das Zahnrad → Aussehen.
+• Entfernen: wie jedes andere Programm deines Systems. Gespeicherte Ergebnisse werden nicht gelöscht.
+
+Fragen und Ideen: https://github.com/d9911/PiStream/issues
+
+[labels]
+accept=Stimmst du den Nutzungsbedingungen zu?
+folder=Ordner für das Programm
+installed=Installiert in
+cancelled=Die Installation wurde abgebrochen
+remove=PiStreamTerminal aus diesem Ordner entfernen?
+removed=Entfernt
+close=Schließe PiStreamTerminal und versuche es noch einmal

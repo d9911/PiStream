@@ -1,0 +1,37 @@
+[before]
+PiStreamTerminal {version} calcula até um milhão de casas de π no seu computador.
+
+O que será instalado
+• o programa com a sua janela e a versão de consola pistream-cli
+• uma entrada no menu de programas; um ícone no ambiente de trabalho só se o pedir
+• mais nada: nem serviços nem arranque com o sistema
+
+Convém saber
+• No Windows e no Linux não são precisos direitos de administrador.
+• O programa funciona sem internet. Só procura atualizações quando carrega no botão ou ativa a procura automática nas definições.
+• A versão anterior na mesma pasta é substituída. As definições e os resultados guardados mantêm-se.
+• O instalador não tem assinatura paga, por isso o sistema pode avisar sobre um programador desconhecido.
+
+[after]
+PiStreamTerminal {version} está instalado.
+
+Primeiros passos
+1. Abra o PiStreamTerminal no menu de programas.
+2. Escolha um algoritmo e o número de casas e carregue em «Calcular π».
+3. Copie o resultado ou guarde-o como .txt.
+
+Depois
+• Atualizações: a roda dentada em cima → Atualizações → Procurar atualizações.
+• Idioma e tema: a roda dentada → Aspeto.
+• Remover: como qualquer programa do seu sistema. Os resultados guardados não são apagados.
+
+Perguntas e ideias: https://github.com/d9911/PiStream/issues
+
+[labels]
+accept=Aceita os termos de utilização?
+folder=Pasta do programa
+installed=Instalado em
+cancelled=Instalação cancelada
+remove=Remover o PiStreamTerminal desta pasta?
+removed=Removido
+close=Feche o PiStreamTerminal e tente de novo

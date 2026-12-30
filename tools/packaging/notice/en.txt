@@ -1,0 +1,37 @@
+[before]
+PiStreamTerminal {version} computes up to a million digits of π on your computer.
+
+What will be installed
+• the program with its window and the console version pistream-cli
+• a line in the menu of programs; an icon on the desktop only if you ask for it
+• nothing else: no services, no start together with the system
+
+Good to know
+• Administrator rights are not needed on Windows and Linux.
+• The program works without the internet. It looks for updates only when you press the button or turn on automatic checks in the settings.
+• An older version in the same folder is replaced. Your settings and saved results stay.
+• The installer has no paid signature, so the system may warn about an unknown developer.
+
+[after]
+PiStreamTerminal {version} is installed.
+
+First steps
+1. Open PiStreamTerminal from the menu of programs.
+2. Choose an algorithm and the number of digits, then press “Compute π”.
+3. Copy the result or save it as .txt.
+
+Later
+• Updates: the gear at the top → Updates → Check for updates.
+• Language and theme: the gear → Appearance.
+• Removal: like any other program of your system. Your saved results are not deleted.
+
+Questions and ideas: https://github.com/d9911/PiStream/issues
+
+[labels]
+accept=Do you accept the terms of use?
+folder=Folder for the program
+installed=Installed in
+cancelled=The installation is cancelled
+remove=Remove PiStreamTerminal from this folder?
+removed=Removed
+close=Close PiStreamTerminal and try again
