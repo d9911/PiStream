@@ -1,0 +1,41 @@
+name: Check
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Clippy gets new rules with every release, so the version is raised deliberately.
+  RUST_TOOLCHAIN: 1.97.1
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Version, changelog and links in the documentation
+        run: |
+          python tools/release.py check
+          python -m unittest discover -s tools/tests
+      - name: Install Linux libraries
+        run: sudo sh tools/linux-packages.sh
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rustfmt,clippy
+          rustup default "$RUST_TOOLCHAIN"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+      - name: Formatting, Clippy and tests
+        run: python tools/project.py check

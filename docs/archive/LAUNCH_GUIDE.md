@@ -4,7 +4,7 @@
 
 ### 1. ⚡ Быстрый запуск (рекомендуется для тестирования)
 ```bash
-scripts/quick_run.sh
+tools/console/quick_run.sh
 ```
 - Быстрая компиляция в debug режиме
 - Немедленный запуск
@@ -12,7 +12,7 @@ scripts/quick_run.sh
 
 ### 2. 📊 Запуск с мониторингом (для больших вычислений)
 ```bash
-scripts/run_with_monitoring.sh
+tools/console/run_with_monitoring.sh
 ```
 - Компиляция в release режиме (оптимизированная)
 - Детальный мониторинг процесса
@@ -21,7 +21,7 @@ scripts/run_with_monitoring.sh
 
 ### 3. 🔍 Мониторинг существующего процесса
 ```bash
-scripts/monitor_pi.sh
+tools/console/monitor_pi.sh
 ```
 - Мониторинг уже запущенного процесса
 - Возможность прерывания
@@ -31,12 +31,12 @@ scripts/monitor_pi.sh
 
 ### Для небольших вычислений (< 1M знаков):
 ```bash
-scripts/quick_run.sh
+tools/console/quick_run.sh
 ```
 
 ### Для больших вычислений (> 100M знаков):
 ```bash
-scripts/run_with_monitoring.sh
+tools/console/run_with_monitoring.sh
 ```
 
 ## 🛑 Прерывание вычислений
@@ -47,7 +47,7 @@ scripts/run_with_monitoring.sh
 
 ### Способ 2: Через мониторинг
 ```bash
-scripts/monitor_pi.sh
+tools/console/monitor_pi.sh
 # Затем нажмите 'i' для прерывания
 ```
 
@@ -70,7 +70,7 @@ kill -INT <PID>
 ## 🔧 Устранение проблем
 
 ### Процесс "завис"
-1. Проверьте мониторинг: `scripts/monitor_pi.sh`
+1. Проверьте мониторинг: `tools/console/monitor_pi.sh`
 2. Если нет прогресса > 30 секунд - это нормально для больших вычислений
 3. Для прерывания используйте Ctrl+C
 

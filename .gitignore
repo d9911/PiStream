@@ -1,21 +1,21 @@
-/target
-/dist/
-.DS_Store
-*.log
-pi_stream_*_digits.txt
-pi_stream_*_digits.txt.*
-
+# Finished files (build) and everything Cargo makes
 /build/
+/app/target/
+
+# Results of the console version
+pi_stream_*_digits.txt*
+pi_*_digits_*.txt*
+*.log
+
+# Python
 __pycache__/
+*.py[co]
+.venv/
 .ruff_cache/
 .mypy_cache/
+.pytest_cache/
 
-# Results produced by FileStorage::generate_pi_filename
-/pi_*_digits_*.txt
-/pi_*_digits_*.txt.*
-
-# Local Python environments, credentials and code-signing material
-/.venv/
+# Credentials and code-signing material
 .env
 .env.*
 .env-*
@@ -24,20 +24,17 @@ __pycache__/
 *.key
 *.p12
 *.pfx
-*.pyc
-*.pyo
-.pytest_cache/
 
-# Machine-local IDE and OS metadata
+# Local files of the editor and the system
+/.local/
 /.idea/
 /*.iml
 .vscode/*.local.json
+.DS_Store
+._*
 Icon
 Icon[[:cntrl:]]
-._*
 desktop.ini
 Thumbs.db
-*.swp
-*.swo
+*.sw[po]
 *~
-Icon
