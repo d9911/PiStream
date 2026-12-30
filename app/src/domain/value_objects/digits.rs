@@ -4,6 +4,9 @@ use std::fmt;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Digits(usize);
 
+/// Does not fit into `usize` on 32-bit systems, so such comparisons are made in `u64`.
+pub const TRILLION: u64 = 1_000_000_000_000;
+
 impl Digits {
     /// Creates a new Digits value object
     pub fn new(value: usize) -> Result<Self, String> {
@@ -39,12 +42,12 @@ impl Digits {
 
     /// Returns true if this represents a record-breaking computation (>= 1T digits)
     pub fn is_record_breaking(&self) -> bool {
-        self.0 >= 1_000_000_000_000
+        self.0 as u64 >= TRILLION
     }
 
     /// Returns a human-readable description of the computation size
     pub fn size_description(&self) -> &'static str {
-        match self.0 {
+        match self.0 as u64 {
             0..=999 => "малое вычисление",
             1_000..=99_999 => "среднее вычисление",
             100_000..=999_999 => "большое вычисление",
@@ -57,8 +60,8 @@ impl Digits {
 
     /// Returns formatted string for display
     pub fn formatted(&self) -> String {
-        if self.0 >= 1_000_000_000_000 {
-            format!("{:.1} трлн", self.0 as f64 / 1_000_000_000_000.0)
+        if self.0 as u64 >= TRILLION {
+            format!("{:.1} трлн", self.0 as f64 / TRILLION as f64)
         } else if self.0 >= 1_000_000_000 {
             format!("{:.1} млрд", self.0 as f64 / 1_000_000_000.0)
         } else if self.0 >= 1_000_000 {

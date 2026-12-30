@@ -54,6 +54,7 @@ def public_resources(
     destination.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / "LICENSE", destination / "LICENSE")
     shutil.copytree(APP / "assets/terms", destination / "terms")
+    shutil.copy2(APP / "assets/fonts/OFL.txt", destination / "FONTS-LICENSE.txt")
     output = destination / LICENSES
     if notices:
         shutil.copytree(notices, output)
@@ -75,7 +76,9 @@ def third_party_licenses(notices: Path, packages: set[str]) -> None:
                     source.name.upper().startswith(word)
                     for word in ("LICENSE", "COPYING", "NOTICE")
                 ):
-                    output = notices / crate / source.relative_to(folder)
+                    # One level: disk images and Windows do not like deep folders.
+                    name = "-".join(source.relative_to(folder).parts)
+                    output = notices / crate / name
                     output.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(source, output)
     (notices / "cargo-packages.json").write_text(

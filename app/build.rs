@@ -6,7 +6,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
     let gnu = env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu");
+    // tools/builder/cross.py compiles for every processor with Zig.
+    println!("cargo:rerun-if-env-changed=PISTREAM_ZIG");
+    let zig = env::var("PISTREAM_ZIG").ok();
+    let gnu = gnu && zig.is_none();
     let tool = match (gnu, env::var("HOST")?.contains("windows")) {
+        _ if zig.is_some() => zig.as_deref().unwrap_or_default(),
         (true, true) => "windres",
         (true, false) => "x86_64-w64-mingw32-windres",
         (false, true) => "rc.exe",
@@ -32,6 +37,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         command
             .arg(root.join("assets/windows/pistream.rc"))
             .args(["-O", "coff", "-o", output]);
+    } else if zig.is_some() {
+        command
+            .args(["rc", "--"])
+            .arg(root.join("assets/windows/pistream.rc"))
+            .arg(output);
     } else {
         command
             .args(["/nologo", "/fo", output])

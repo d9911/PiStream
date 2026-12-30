@@ -1,6 +1,7 @@
+use super::language::Texts;
 use eframe::egui::{self, Color32, FontId, Stroke, TextStyle};
 
-#[derive(Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Theme {
     #[default]
     Light,
@@ -22,6 +23,24 @@ pub struct Palette {
 }
 
 impl Theme {
+    pub fn title(self, t: &Texts) -> &'static str {
+        match self {
+            Self::Light => t.theme_light,
+            Self::Dark => t.theme_dark,
+        }
+    }
+    /// The word in the settings file.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Light => "light",
+            Self::Dark => "dark",
+        }
+    }
+    pub fn parse(name: &str) -> Option<Self> {
+        [Self::Light, Self::Dark]
+            .into_iter()
+            .find(|theme| theme.name() == name)
+    }
     pub fn palette(self) -> Palette {
         let rgb = Color32::from_rgb;
         match self {
@@ -117,6 +136,15 @@ impl Theme {
             Self::Dark => egui::SystemTheme::Dark,
         }));
     }
+}
+
+/// The button for the main action of a page.
+pub fn primary(title: &str, p: Palette) -> egui::Button<'_> {
+    let title = egui::RichText::new(title).color(Color32::WHITE);
+    // The empty parts keep the title in the middle of a wide button.
+    egui::Button::new((egui::Atom::grow(), title, egui::Atom::grow()))
+        .fill(p.primary_button)
+        .stroke(Stroke::NONE)
 }
 
 pub fn app_icon() -> egui::IconData {

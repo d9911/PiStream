@@ -5,17 +5,8 @@ set -eu
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
-PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
-export PATH
-
-fail() {
-    printf '\n%s\n' "$*" >&2
-    if [ -t 0 ]; then
-        printf 'Press Enter to close.' >&2
-        read -r _ || true
-    fi
-    exit 1
-}
+tools="$root/tools"
+. "$tools/prepare.sh"
 
 case "${1:-}" in
     '') name=PiStreamTerminal ;;
@@ -39,21 +30,6 @@ is_fresh() {
         [ -z "$(find app/src app/build.rs app/Cargo.toml app/Cargo.lock app/assets -type f -newer "$1" | head -n 1)" ]
 }
 
-check_tools() {
-    if ! command -v cargo >/dev/null 2>&1; then
-        fail "Rust is not installed. Get it from https://rustup.rs and open this file again."
-    fi
-    if [ "$system" = Darwin ]; then
-        xcode-select -p >/dev/null 2>&1 ||
-            fail "Command Line Tools are missing. Run: xcode-select --install"
-        return
-    fi
-    for tool in cc make m4 diff; do
-        command -v "$tool" >/dev/null 2>&1 ||
-            fail "'$tool' is missing. On Ubuntu run: sudo apt-get install build-essential m4 diffutils"
-    done
-}
-
 build() {
     # GMP cannot be compiled inside a path with spaces, so such a project builds in the user cache.
     case "$root" in
@@ -72,7 +48,8 @@ build() {
 if is_fresh "$ready"; then
     program="$root/$ready"
 else
-    check_tools
+    prepare_system compiler
+    prepare_rust
     build
 fi
 

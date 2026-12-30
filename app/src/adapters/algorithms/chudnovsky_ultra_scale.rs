@@ -1,4 +1,4 @@
-use crate::domain::value_objects::Precision;
+use crate::domain::value_objects::{Precision, TRILLION};
 use indicatif::{ProgressBar, ProgressStyle};
 use rug::{Complete, Float, Integer};
 use std::time::Instant;
@@ -11,7 +11,7 @@ pub fn compute_pi_chudnovsky_ultra_scale(digits: usize, precision: Precision) ->
     println!("📊 Это может занять от минут до месяцев в зависимости от размера!");
 
     // Для триллионов знаков нужны специальные оптимизации
-    if digits > 1_000_000_000_000 {
+    if digits as u64 > TRILLION {
         println!(
             "⚠️  ВНИМАНИЕ: Вычисление {} знаков может занять месяцы!",
             digits

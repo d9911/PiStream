@@ -39,15 +39,9 @@
   ],
   "linux_build_tools": [
     "pkg-config",
-    "dpkg-deb",
-    "dpkg-shlibdeps",
-    "dpkg",
     "cc",
     "xdg-open",
-    "rpmbuild",
-    "bsdtar",
-    "zstd",
-    "mksquashfs"
+    "zstd"
   ],
   "linux_libraries": [
     "libX11.so.6",

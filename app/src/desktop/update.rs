@@ -1,5 +1,6 @@
 //! Finds a newer published version and downloads its installer.
-//! The network is used only after a click; the user starts the installer.
+//! The network is used after a click or on the schedule the user chose; the user starts the installer.
+use super::language::Message;
 use eframe::egui;
 use sha2::{Digest, Sha256};
 use std::{
@@ -59,7 +60,7 @@ pub enum State {
     Available(Release),
     Downloading(Release),
     Ready(PathBuf),
-    Failed(String),
+    Failed(Message),
 }
 
 #[derive(Default)]
@@ -100,6 +101,12 @@ impl Updater {
             )
         });
     }
+    /// Hides the error of a check that the user did not ask for.
+    pub fn forget_error(&self) {
+        if matches!(self.state(), State::Failed(_)) {
+            self.set(State::Idle);
+        }
+    }
     pub fn download(&self, ctx: &egui::Context, release: Release) {
         self.work(ctx, State::Downloading(release.clone()), move |shared| {
             download(GITHUB, &release, &downloads_folder(), shared).map(State::Ready)
@@ -109,7 +116,7 @@ impl Updater {
         &self,
         ctx: &egui::Context,
         busy: State,
-        job: impl FnOnce(&Shared) -> Result<State, String> + Send + 'static,
+        job: impl FnOnce(&Shared) -> Result<State, Message> + Send + 'static,
     ) {
         if matches!(self.state(), State::Checking | State::Downloading(_)) {
             return;
@@ -131,21 +138,11 @@ impl Updater {
                 ctx.request_repaint();
             });
         if let Err(error) = spawned {
-            self.set(State::Failed(format!("Не удалось начать: {error}")));
+            self.set(State::Failed(
+                Message::new(|t| t.error_begin).with("error", error),
+            ));
         }
     }
-}
-
-/// Installers are started by the system, except on Linux, where a package needs the administrator.
-pub fn open_installer(path: &Path) -> std::io::Result<()> {
-    let mut command = if cfg!(target_os = "macos") {
-        let mut open = std::process::Command::new("open");
-        open.arg(path);
-        open
-    } else {
-        std::process::Command::new(path)
-    };
-    command.spawn().map(drop)
 }
 
 pub fn linux_command(path: &Path) -> String {
@@ -205,7 +202,7 @@ fn safe_name(name: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
 }
 
-fn get(source: Source, url: &str) -> Result<ureq::Body, String> {
+fn get(source: Source, url: &str) -> Result<ureq::Body, Message> {
     use ureq::tls::{RootCerts, TlsConfig};
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .https_only(source.https_only)
@@ -222,21 +219,21 @@ fn get(source: Source, url: &str) -> Result<ureq::Body, String> {
         .into();
     match agent.get(url).call() {
         Ok(response) => Ok(response.into_body()),
-        Err(ureq::Error::StatusCode(404)) => Err("Опубликованных версий пока нет.".into()),
-        Err(ureq::Error::StatusCode(code)) => Err(format!("GitHub ответил ошибкой {code}.")),
-        Err(error) => Err(format!(
-            "Не удалось связаться с GitHub. Проверьте интернет и попробуйте ещё раз. ({error})"
-        )),
+        Err(ureq::Error::StatusCode(404)) => Err(Message::new(|t| t.error_no_release)),
+        Err(ureq::Error::StatusCode(code)) => {
+            Err(Message::new(|t| t.error_github).with("code", code))
+        }
+        Err(error) => Err(Message::new(|t| t.error_network).with("error", error)),
     }
 }
 
-fn find(source: Source, current: &str, platform: &str) -> Result<Option<Release>, String> {
+fn find(source: Source, current: &str, platform: &str) -> Result<Option<Release>, Message> {
     let text = get(source, source.manifest)?
         .with_config()
         .limit(MANIFEST_LIMIT)
         .read_to_string()
-        .map_err(|error| format!("Не удалось прочитать сведения о версии: {error}"))?;
-    let damaged = || "Сведения о новой версии повреждены.".to_string();
+        .map_err(|error| Message::new(|t| t.error_broken).with("error", error))?;
+    let damaged = || Message::new(|t| t.error_manifest);
     let manifest: serde_json::Value = serde_json::from_str(&text).map_err(|_| damaged())?;
     let version = manifest["version"].as_str().ok_or_else(damaged)?;
     let published = parse_version(version).ok_or_else(damaged)?;
@@ -245,9 +242,9 @@ fn find(source: Source, current: &str, platform: &str) -> Result<Option<Release>
     }
     let file = &manifest["files"][platform];
     if file.is_null() {
-        return Err(format!(
-            "Вышла версия {version}, но установщика для вашей системы ({platform}) в ней нет."
-        ));
+        return Err(Message::new(|t| t.error_no_file)
+            .with("version", version)
+            .with("system", platform));
     }
     let release = Release {
         version: version.into(),
@@ -266,7 +263,7 @@ fn download(
     release: &Release,
     folder: &Path,
     shared: &Shared,
-) -> Result<PathBuf, String> {
+) -> Result<PathBuf, Message> {
     let url = format!("{}/v{}/{}", source.downloads, release.version, release.name);
     let mut body = get(source, &url)?;
     let partial = folder.join(format!("{}.part", release.name));
@@ -274,7 +271,7 @@ fn download(
         let path = folder.join(&release.name);
         fs::rename(&partial, &path)
             .map(|()| path)
-            .map_err(|error| format!("Не удалось сохранить установщик: {error}"))
+            .map_err(|error| Message::new(|t| t.error_store).with("error", error))
     });
     if result.is_err() {
         // The unfinished file is ours; a failure to remove it does not change the answer.
@@ -288,19 +285,19 @@ fn receive(
     release: &Release,
     partial: &Path,
     shared: &Shared,
-) -> Result<(), String> {
-    let save = |error| format!("Не удалось сохранить установщик: {error}");
+) -> Result<(), Message> {
+    let save = |error: std::io::Error| Message::new(|t| t.error_store).with("error", error);
     let mut file = File::create(partial).map_err(save)?;
     let mut hash = Sha256::new();
     let mut received = 0;
     let mut buffer = vec![0; 64 * 1024];
     loop {
         if shared.cancelled.load(Ordering::Relaxed) {
-            return Err("Загрузка отменена.".into());
+            return Err(Message::new(|t| t.error_cancelled));
         }
         let count = reader
             .read(&mut buffer)
-            .map_err(|error| format!("Загрузка прервалась: {error}"))?;
+            .map_err(|error| Message::new(|t| t.error_broken).with("error", error))?;
         if count == 0 {
             break;
         }
@@ -315,7 +312,7 @@ fn receive(
     file.sync_all().map_err(save)?;
     let actual: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
     if received != release.size || !actual.eq_ignore_ascii_case(&release.sha256) {
-        return Err("Файл скачался с ошибкой: контрольная сумма не совпала. Он удалён.".into());
+        return Err(Message::new(|t| t.error_checksum));
     }
     Ok(())
 }

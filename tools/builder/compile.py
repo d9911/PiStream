@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 from collections.abc import Iterator
@@ -148,15 +149,42 @@ def cargo_environment() -> Iterator[dict[str, str]]:
         yield environment
 
 
+def run_and_show(command: list[str], environment: dict[str, str]) -> str:
+    """Show the progress of Cargo at once and return its report about the finished files."""
+    shown = []
+    with tempfile.TemporaryFile("w+", encoding="utf-8") as report:
+        with subprocess.Popen(
+            [str(part) for part in command],
+            cwd=APP,
+            env=environment,
+            stdout=report,
+            stderr=subprocess.PIPE,
+            encoding="utf-8",
+            errors="replace",
+        ) as process:
+            for line in process.stderr or ():
+                print(line, file=sys.stderr, end="", flush=True)
+                shown.append(line)
+        if process.returncode:
+            text = "".join(shown[-200:])
+            raise subprocess.CalledProcessError(
+                process.returncode, command[:2], stderr=text
+            )
+        report.seek(0)
+        return report.read()
+
+
 def compile_release(
-    target: str, selected_environment: dict[str, str], *options: str
+    target: str,
+    selected_environment: dict[str, str],
+    *options: str,
+    builder: list[str] | None = None,
 ) -> tuple[dict[str, Path], set[str]]:
     environment = dict(selected_environment)
     if sys.platform == "darwin":
         environment.setdefault("MACOSX_DEPLOYMENT_TARGET", "11.0")
     args = [
-        CARGO,
-        "build",
+        *(builder or [CARGO, "build"]),
         "--release",
         "--locked",
         "--target",
@@ -167,12 +195,10 @@ def compile_release(
     binaries = [BIN, *CONFIG.get("cli_binaries", [])]
     for binary in binaries:
         args.extend(["--bin", binary])
-    result = run(*args, env=environment, capture_output=True, text=True)
-    if result.stderr:
-        print(result.stderr, file=sys.stderr, end="")
+    report = run_and_show(args, environment)
     artifacts: dict[str, Path] = {}
     packages: set[str] = set()
-    for line in result.stdout.splitlines():
+    for line in report.splitlines():
         try:
             message = json.loads(line)
         except ValueError:

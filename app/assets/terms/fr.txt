@@ -1,0 +1,17 @@
+CONDITIONS D’UTILISATION ET EXCLUSION DE RESPONSABILITÉ
+
+PiStreamTerminal est un logiciel libre de Denis Gutsuliak. Il est distribué sous la licence GNU GPL version 3. Ces conditions ne limitent pas les droits que donne la licence.
+
+1. Aucune garantie. Le programme est fourni « tel quel », sans garantie d’aucune sorte, expresse ou implicite. L’auteur ne promet pas qu’il convienne à votre usage, qu’il fonctionne sans erreur ni interruption, ni que ses résultats soient toujours exacts.
+
+2. Vérification des résultats. Si de l’argent, la sécurité, des études ou un travail scientifique dépendent d’un résultat, vérifiez-le par un moyen indépendant.
+
+3. Charge de l’ordinateur. Les grands calculs peuvent occuper longtemps le processeur, la mémoire et le disque. C’est vous qui choisissez le nombre de décimales. Enregistrez vos données importantes avant de lancer un grand calcul.
+
+4. Responsabilité. Dans la mesure permise par la loi, l’auteur et les autres contributeurs ne répondent pas des dommages liés à l’utilisation du programme ou à l’impossibilité de l’utiliser, y compris la perte de données, les résultats inexacts et les pertes financières.
+
+5. Réseau. Les calculs se font sur votre ordinateur. Le programme ne contacte GitHub que si vous cherchez ou téléchargez une mise à jour, ou si vous avez activé vous-même la recherche automatique. Elle est désactivée par défaut. GitHub voit alors votre adresse IP, comme lorsque vous ouvrez son site.
+
+6. Vos droits. Ces conditions ne suppriment ni les droits ni la responsabilité que la loi interdit d’exclure ou de limiter.
+
+L’exclusion complète de garantie et la limitation de responsabilité figurent aux articles 15 et 16 de la GNU GPL version 3.

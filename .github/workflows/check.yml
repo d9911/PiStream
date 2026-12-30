@@ -39,3 +39,79 @@ jobs:
           workspaces: app
       - name: Formatting, Clippy and tests
         run: python tools/project.py check
+
+  windows-build:
+    # What a person does on a new Windows computer: opens command\Build.cmd and waits.
+    # It installs the missing tools by itself and makes the files for every system.
+    runs-on: windows-2025
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build with the command for people
+        shell: cmd
+        run: call command\Build.cmd
+      - name: Install, compute, update and remove
+        run: |
+          tools/tests/windows-setup.ps1 build x86_64
+          tools/tests/windows-setup.ps1 build x86
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: build
+          path: |
+            build/*.*
+            app/target/packaging/cross/logs
+          retention-days: 7
+
+  # The files for other systems made on Windows are tried on those systems.
+  linux-files:
+    needs: windows-build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: x86_64, debian: amd64, runner: ubuntu-24.04 }
+          - { label: aarch64, debian: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: build, path: files }
+      - name: Install the DEB, open the window and compute
+        run: |
+          mkdir one
+          find files -name '*-linux-${{ matrix.label }}.*' -exec mv {} one ';'
+          find files -name '*_${{ matrix.debian }}.deb' -exec mv {} one ';'
+          chmod +x one/*.AppImage
+          apt-get update -qq
+          apt-get install -y -qq desktop-file-utils
+          sh tools/tests/linux-packages.sh one
+
+  macos-files:
+    needs: windows-build
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: build, path: files }
+      - name: Check the images and signatures, compute
+        run: sh tools/tests/macos-files.sh files
+
+  windows-arm-files:
+    needs: windows-build
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: build, path: files }
+      - name: Install, compute, update and remove
+        run: tools/tests/windows-setup.ps1 (Get-ChildItem files -Recurse -Filter *-arm64-setup.exe).DirectoryName arm64
+
+  macos-build:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build with the command for people
+        run: sh command/Build.command

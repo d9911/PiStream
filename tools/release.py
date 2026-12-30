@@ -19,7 +19,8 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parents[1]
 CARGO_TOML, CARGO_LOCK = "app/Cargo.toml", "app/Cargo.lock"
 CHANGELOG = "docs/CHANGELOG.md"
-READMES = ("README.md", "docs/README.ru.md", "docs/README.es.md")
+LANGUAGES = ("es", "pt", "de", "fr", "ko", "ja", "zh", "hi", "uk", "ru")
+READMES = ("README.md", *(f"docs/README.{code}.md" for code in LANGUAGES))
 VERSION = r"\d+\.\d+\.\d+"
 CHECKSUMS = "SHA256SUMS.txt"
 DOWNLOADS = "https://github.com/d9911/PiStream/releases/download"
@@ -35,21 +36,18 @@ class File(NamedTuple):
 
 # Every file of a release. A release without one of them is not published.
 FILES = (
-    File(
-        "🪟 Windows 10 and 11, x64",
-        "PiStreamTerminal-{}-windows-x86_64-setup.exe",
-        "installer",
-        "windows-x86_64",
-    ),
-    File(
-        "🪟 Windows 10 and 11, x64",
-        "PiStreamTerminal-{}-windows-x86_64.exe",
-        "one file, no installation",
-    ),
-    File(
-        "🪟 Windows 10 and 11, x64",
-        "PiStreamTerminal-{}-windows-x86_64.zip",
-        "window and console version, no installation",
+    *(
+        File(f"🪟 {system}", f"PiStreamTerminal-{{}}-windows-{label}{end}", about, key)
+        for system, label, update in (
+            ("Windows 10 and 11, x64: Intel and AMD", "x86_64", "windows-x86_64"),
+            ("Windows 11, ARM64: Snapdragon", "arm64", "windows-aarch64"),
+            ("Windows 10, 32-bit", "x86", "windows-x86"),
+        )
+        for end, about, key in (
+            ("-setup.exe", "installer", update),
+            (".exe", "one file, no installation", None),
+            (".zip", "window and console version, no installation", None),
+        )
     ),
     *(
         File(

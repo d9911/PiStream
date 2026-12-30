@@ -10,7 +10,7 @@ PiStreamTerminal is free software by Denis Gutsuliak. It is distributed under th
 
 4. Liability. To the extent permitted by law, the author and other contributors are not liable for damage connected with using the program or being unable to use it, including loss of data, incorrect results and financial losses.
 
-5. Network. Computations run on your computer. The program contacts GitHub only when you check for an update or download one; GitHub then sees your IP address, as it does when you open its website.
+5. Network. Computations run on your computer. The program contacts GitHub only when you check for an update, download one, or have turned on automatic checks yourself. They are off by default. GitHub then sees your IP address, as it does when you open its website.
 
 6. Your rights. These terms do not remove rights or liability that cannot be excluded or limited by law.
 

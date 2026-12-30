@@ -5,6 +5,36 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 pub const DESKTOP_MAX_DIGITS: usize = 1_000_000;
 
+/// What went wrong. The window translates it; the console version prints it in Russian.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Problem {
+    Stopped,
+    NotANumber,
+    OutOfRange,
+    TooLarge,
+    ConsoleOnly,
+    NoResult,
+}
+
+impl std::fmt::Display for Problem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Stopped => "Вычисление остановлено",
+            Self::NotANumber => "Введите целое число знаков, например 1000",
+            Self::OutOfRange => "Выберите от 1 до 1 000 000 знаков после запятой",
+            Self::TooLarge => "Слишком большое количество знаков или нулевая точность",
+            Self::ConsoleOnly => "Этот режим доступен в консольной версии",
+            Self::NoResult => "Не удалось получить корректный результат π",
+        })
+    }
+}
+
+impl From<Problem> for String {
+    fn from(problem: Problem) -> Self {
+        problem.to_string()
+    }
+}
+
 #[derive(Default)]
 pub struct Cancellation(AtomicBool);
 
@@ -15,25 +45,23 @@ impl Cancellation {
     pub fn is_cancelled(&self) -> bool {
         self.0.load(Ordering::Relaxed)
     }
-    fn check(&self) -> Result<(), String> {
+    fn check(&self) -> Result<(), Problem> {
         if self.is_cancelled() {
-            Err("Вычисление остановлено".into())
+            Err(Problem::Stopped)
         } else {
             Ok(())
         }
     }
 }
 
-pub fn parse_digits(input: &str) -> Result<usize, String> {
+pub fn parse_digits(input: &str) -> Result<usize, Problem> {
     let compact: String = input
         .chars()
         .filter(|c| !c.is_whitespace() && *c != '_')
         .collect();
-    let digits: usize = compact
-        .parse()
-        .map_err(|_| "Введите целое число знаков, например 1000".to_string())?;
+    let digits: usize = compact.parse().map_err(|_| Problem::NotANumber)?;
     if !(1..=DESKTOP_MAX_DIGITS).contains(&digits) {
-        return Err("Выберите от 1 до 1 000 000 знаков после запятой".into());
+        return Err(Problem::OutOfRange);
     }
     Ok(digits)
 }
@@ -43,10 +71,10 @@ pub fn compute(
     digits: usize,
     precision: Precision,
     cancel: &Cancellation,
-) -> Result<String, String> {
+) -> Result<String, Problem> {
     cancel.check()?;
     if digits == 0 || !algorithm.can_handle_digits(digits) || digits > 1_000_000_000 {
-        return Err("Слишком большое количество знаков или нулевая точность".into());
+        return Err(Problem::TooLarge);
     }
     let bits = precision.bits();
     let pi = match algorithm {
@@ -54,11 +82,11 @@ pub fn compute(
         Algorithm::ChudnovskyNaive => series(digits, bits, cancel)?,
         Algorithm::MachinFormula => machin(digits, bits, cancel)?,
         Algorithm::BorweinQuadratic => agm(digits, bits, cancel)?,
-        _ => return Err("Этот режим доступен в консольной версии".into()),
+        _ => return Err(Problem::ConsoleOnly),
     };
     cancel.check()?;
     if !pi.is_finite() || pi <= 3 || pi >= 4 {
-        return Err("Не удалось получить корректный результат π".into());
+        return Err(Problem::NoResult);
     }
     Ok(pi.to_string_radix(10, Some(digits + 1)))
 }
@@ -67,8 +95,8 @@ pub fn compute_default(
     algorithm: Algorithm,
     digits: usize,
     cancel: &Cancellation,
-) -> Result<String, String> {
-    let digits = Digits::new(digits)?;
+) -> Result<String, Problem> {
+    let digits = Digits::new(digits).map_err(|_| Problem::OutOfRange)?;
     compute(
         algorithm,
         digits.value(),
@@ -97,12 +125,12 @@ pub(crate) fn chudnovsky_term(index: usize) -> (Integer, Integer, Integer) {
     (p, q, t)
 }
 
-fn binary(digits: usize, bits: u32, cancel: &Cancellation) -> Result<Float, String> {
+fn binary(digits: usize, bits: u32, cancel: &Cancellation) -> Result<Float, Problem> {
     fn split(
         a: usize,
         b: usize,
         cancel: &Cancellation,
-    ) -> Result<(Integer, Integer, Integer), String> {
+    ) -> Result<(Integer, Integer, Integer), Problem> {
         cancel.check()?;
         if b - a == 1 {
             return Ok(chudnovsky_term(a));
@@ -121,7 +149,7 @@ fn binary(digits: usize, bits: u32, cancel: &Cancellation) -> Result<Float, Stri
         / Float::with_val(bits, t))
 }
 
-fn series(digits: usize, bits: u32, cancel: &Cancellation) -> Result<Float, String> {
+fn series(digits: usize, bits: u32, cancel: &Cancellation) -> Result<Float, Problem> {
     let mut sum = Float::with_val(bits, 0);
     let mut numerator = Integer::from(1);
     let mut denominator = Integer::from(1);
@@ -150,13 +178,13 @@ fn series(digits: usize, bits: u32, cancel: &Cancellation) -> Result<Float, Stri
     Ok(Float::with_val(bits, 426_880) * Float::with_val(bits, 10_005).sqrt() / sum)
 }
 
-fn machin(digits: usize, bits: u32, cancel: &Cancellation) -> Result<Float, String> {
+fn machin(digits: usize, bits: u32, cancel: &Cancellation) -> Result<Float, Problem> {
     fn arctan(
         divisor: u32,
         digits: usize,
         bits: u32,
         cancel: &Cancellation,
-    ) -> Result<Float, String> {
+    ) -> Result<Float, Problem> {
         let x = Float::with_val(bits, 1) / divisor;
         let square = Float::with_val(bits, &x * &x);
         let mut power = x;
@@ -181,7 +209,7 @@ fn machin(digits: usize, bits: u32, cancel: &Cancellation) -> Result<Float, Stri
         - Float::with_val(bits, 4) * arctan(239, digits, bits, cancel)?)
 }
 
-fn agm(digits: usize, bits: u32, cancel: &Cancellation) -> Result<Float, String> {
+fn agm(digits: usize, bits: u32, cancel: &Cancellation) -> Result<Float, Problem> {
     let mut a = Float::with_val(bits, 1);
     let mut b = Float::with_val(bits, 2).sqrt().recip();
     let mut t = Float::with_val(bits, 0.25);
@@ -233,7 +261,7 @@ mod tests {
         assert_eq!(
             compute_default(Algorithm::ChudnovskyBinarySplitting, 1000, &cancel)
                 .expect_err("cancelled"),
-            "Вычисление остановлено"
+            Problem::Stopped
         );
     }
     #[test]
