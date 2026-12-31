@@ -141,15 +141,23 @@ def setup() -> None:
     print("The parts of the project are ready. Checking the tools of the system:")
 
 
-def build() -> Path:
+def build(processor: str = "") -> Path:
+    """The files for this system; a Mac also builds for the other processor of Macs."""
     if doctor():
         raise ValueError("Resolve doctor diagnostics before building.")
-    target = host_target()
+    target = macos.target(processor) if processor else host_target()
     label = target.split("-", 1)[0]
+    other = target != host_target()
+    if other:
+        run("rustup", "target", "add", target)
 
     def create(stage: Path) -> tuple[Path, list[Path]]:
         with cargo_environment() as environment:
-            artifacts, packages = compile_release(target, environment)
+            if other:
+                environment = macos.other_processor(target, environment)
+            artifacts, packages = compile_release(
+                target, environment, *(cross.CROSS_FEATURE if other else ())
+            )
         packager = (
             macos.mac_package
             if sys.platform == "darwin"
@@ -204,7 +212,7 @@ ACTIONS = {
     "setup": "add the Rust parts and, on macOS, the DMG tools",
     "dev": "open the window from the sources",
     "cli": "console version from the sources, results go to build",
-    "build": "every file for this system, into build",
+    "build": "every file for this system, into build; on a Mac also: build arm64",
     "all": "every file for Windows, Linux and macOS; or: all windows linux macos",
     "local": "build and open the installer",
     "run": "open the finished program without building",
@@ -223,10 +231,18 @@ ACTIONS = {
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", nargs="?", default="help", choices=ACTIONS)
-    parser.add_argument("systems", nargs="*", help="only for all: windows linux macos")
+    parser.add_argument(
+        "systems",
+        nargs="*",
+        help="for all: windows linux macos; for build on a Mac: arm64 or x86_64",
+    )
     args = parser.parse_args()
     if args.action in ("all", "build", "local", "start"):
         report.begin()
+    if args.action == "build" and args.systems:
+        if sys.platform != "darwin" or len(args.systems) != 1:
+            raise ValueError("Only a Mac builds for a chosen processor, one at a time")
+        macos.target(args.systems[0])
     if args.action == "all":
         if unknown := set(args.systems) - set(everything.SYSTEMS):
             raise ValueError(f"Unknown system: {', '.join(sorted(unknown))}")
@@ -317,7 +333,13 @@ def main() -> int:
             if not TOOL_PYTHON.is_file():
                 setup()
             return subprocess.call(
-                [str(TOOL_PYTHON), str(Path(__file__).resolve()), args.action], cwd=APP
+                [
+                    str(TOOL_PYTHON),
+                    str(Path(__file__).resolve()),
+                    args.action,
+                    *args.systems,
+                ],
+                cwd=APP,
             )
         if args.action == "universal":
             if sys.platform != "darwin":
@@ -327,7 +349,7 @@ def main() -> int:
                 "universal-apple-darwin",
             )
             return 0
-        installer = build()
+        installer = build(*args.systems[:1])
         if args.action == "local":
             open_path(installer)
         elif args.action == "start":
