@@ -132,9 +132,17 @@ mod tests {
         let mut prev_duration: Option<std::time::Duration> = None;
 
         for &digits in &digit_counts {
-            let start = Instant::now();
-            let result = compute_pi(digits, PiAlgorithm::ChudnovskyBinarySplitting);
-            let duration = start.elapsed();
+            let mut result = String::new();
+            // The best of many attempts: other tests run at the same time, and one measurement
+            // of a few microseconds says more about them than about the algorithm.
+            let duration = (0..30)
+                .map(|_| {
+                    let start = Instant::now();
+                    result = compute_pi(digits, PiAlgorithm::ChudnovskyBinarySplitting);
+                    start.elapsed()
+                })
+                .min()
+                .expect("at least one attempt");
 
             // Basic correctness check
             assert!(
@@ -263,9 +271,14 @@ mod tests {
         ];
 
         for (digits, max_micros, description) in test_cases {
-            let start = Instant::now();
-            let _result = compute_pi(digits, PiAlgorithm::ChudnovskyBinarySplitting);
-            let duration = start.elapsed();
+            let duration = (0..10)
+                .map(|_| {
+                    let start = Instant::now();
+                    let _result = compute_pi(digits, PiAlgorithm::ChudnovskyBinarySplitting);
+                    start.elapsed()
+                })
+                .min()
+                .expect("at least one attempt");
 
             let micros = duration.as_micros();
             println!("  {} digits: {:?} ({} μs)", digits, duration, micros);
