@@ -128,11 +128,10 @@ def windows_package(
     check_libraries(bundle)
     terms = stage / "terms"
     terms.mkdir()
-    for source in (APP / "assets/terms").glob("*.txt"):
-        # Inno Setup reads Unicode text only with a byte order mark.
-        encoding = "utf-8" if source.stem == "version" else "utf-8-sig"
-        (terms / source.name).write_text(source.read_text("utf-8"), encoding)
+    shutil.copyfile(APP / "assets/terms/version.txt", terms / "version.txt")
     for language in notice.LANGUAGES:
+        # Inno Setup reads Unicode text only with a byte order mark.
+        (terms / f"{language}.txt").write_text(notice.terms(language), "utf-8-sig")
         for name in ("before", "after"):
             text = notice.part(language, name)
             (terms / f"{language}-{name}.txt").write_text(text, "utf-8-sig")

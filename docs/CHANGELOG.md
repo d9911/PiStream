@@ -16,6 +16,7 @@ Each part is also the text of its release on GitHub, so describe a version here 
 
 ### 🧹 Changed
 
+- 📜 The installers for Windows, macOS and `setup.run` show the whole GNU GPL 3 in English under the terms in your language.
 - 🧮 Every algorithm has its own limit in the window: 10,000,000 digits for binary splitting, 2,000,000 for Gauss–Legendre, 1,000,000 for Machin’s formula and the direct series, because more would take hours.
 
 ## 0.3.2 — 2026-12-30
