@@ -17,9 +17,32 @@ from .common import (
     NAME,
     PACKAGING,
     VERSION,
+    WORK,
     public_resources,
     run,
 )
+
+
+# {the processor in the names of the files: the name of the system for Rust and GMP}
+TARGETS = {"arm64": "aarch64-apple-darwin", "x86_64": "x86_64-apple-darwin"}
+
+
+def target(processor: str) -> str:
+    if processor not in TARGETS:
+        raise ValueError(f"Unknown processor of a Mac: {processor}")
+    return TARGETS[processor]
+
+
+def other_processor(target: str, environment: dict[str, str]) -> dict[str, str]:
+    """GMP looks for a compiler with the name of the system it is built for."""
+    processor = next(name for name, system in TARGETS.items() if system == target)
+    programs = WORK / "other-processor"
+    programs.mkdir(parents=True, exist_ok=True)
+    compiler = programs / f"{target}-gcc"
+    compiler.write_text(f'#!/bin/sh\nexec clang -arch {processor} "$@"\n', "utf-8")
+    compiler.chmod(0o755)
+    path = str(programs) + os.pathsep + environment["PATH"]
+    return dict(environment, PATH=path)
 
 
 def mac_libraries(app: Path, binaries: list[Path]) -> None:

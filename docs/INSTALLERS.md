@@ -62,6 +62,7 @@
 
 - Инструменты для DMG ставятся в `app/target/packaging/tools`, системный Python не меняется.
 - Подпись по умолчанию локальная. Свой Developer ID можно задать в `PISTREAM_SIGNING_IDENTITY`. Нотаризации нет.
+- Mac собирает файлы и для другого процессора: `sh command/Build.command arm64` или `x86_64`. Так `release.yml` делает файлы для Apple silicon на Mac с Intel: машин с Apple silicon на GitHub часто не хватает. Проверяются подпись и состав файлов, но запустить программу для arm64 Mac с Intel не может.
 - Общая программа для двух процессоров: положите в `build` оба ZIP и запустите `make -C command universal`.
 
 ## 🐧 Linux
