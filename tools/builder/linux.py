@@ -36,18 +36,18 @@ Tree = dict[str, tuple[bytes, int]]
 
 SLUG = CONFIG["linux_name"]
 SITE = "https://github.com/d9911/PiStream"
-SUMMARY = "Computes up to a million digits of pi on your computer"
+SUMMARY = "Computes up to ten million digits of pi on your computer"
 COMMENTS = {
-    "de": "Berechnet bis zu einer Million Stellen von π auf deinem Computer",
-    "es": "Calcula hasta un millón de decimales de π en tu ordenador",
-    "fr": "Calcule jusqu’à un million de décimales de π sur votre ordinateur",
-    "hi": "आपके कंप्यूटर पर π के दस लाख अंकों तक की गणना",
-    "ja": "お使いのコンピューターで π を最大 100 万桁まで計算します",
-    "ko": "내 컴퓨터에서 π를 최대 백만 자리까지 계산합니다",
-    "pt": "Calcula até um milhão de casas de π no seu computador",
-    "ru": "Считает до миллиона знаков числа π на вашем компьютере",
-    "uk": "Обчислює до мільйона знаків числа π на вашому комп’ютері",
-    "zh": "在你的电脑上计算 π，最多一百万位",
+    "de": "Berechnet bis zu zehn Millionen Stellen von π auf deinem Computer",
+    "es": "Calcula hasta diez millones de decimales de π en tu ordenador",
+    "fr": "Calcule jusqu’à dix millions de décimales de π sur votre ordinateur",
+    "hi": "आपके कंप्यूटर पर π के एक करोड़ अंकों तक की गणना",
+    "ja": "お使いのコンピューターで π を最大 1000 万桁まで計算します",
+    "ko": "내 컴퓨터에서 π를 최대 천만 자리까지 계산합니다",
+    "pt": "Calcula até dez milhões de casas de π no seu computador",
+    "ru": "Считает до десяти миллионов знаков числа π на вашем компьютере",
+    "uk": "Обчислює до десяти мільйонів знаків числа π на вашому комп’ютері",
+    "zh": "在你的电脑上计算 π，最多一千万位",
 }
 MAINTAINER = "d9911"
 # The updater reads this file next to the program and offers the same kind of package.

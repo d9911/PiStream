@@ -1,5 +1,5 @@
 [before]
-PiStreamTerminal {version} computes up to a million digits of π on your computer.
+PiStreamTerminal {version} computes up to ten million digits of π on your computer.
 
 What will be installed
 • the program with its window and the console version pistream-cli

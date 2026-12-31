@@ -2,6 +2,7 @@
 //! The files hold only the letters used in the translations, see `tools/subset_fonts.py`.
 use super::language::Language;
 use eframe::egui::{self, FontData, FontDefinitions, FontFamily, FontTweak};
+use resvg::usvg::fontdb;
 use std::sync::Arc;
 
 const EXTRA: [(Language, &[u8]); 4] = [
@@ -26,12 +27,34 @@ const EXTRA: [(Language, &[u8]); 4] = [
 /// The built-in font draws π like the Cyrillic letter "п".
 const PI: &[u8] = include_bytes!("../../assets/fonts/pi.ttf");
 
+/// Chinese and Japanese draw some shared characters differently: the chosen language wins.
+fn ordered(language: Language) -> [(Language, &'static [u8]); 4] {
+    let mut order = EXTRA;
+    order.sort_by_key(|(of, _)| *of != language);
+    order
+}
+
+/// The same fonts for pictures that are saved to a file.
+pub fn for_pictures(language: Language) -> fontdb::Database {
+    let mut fonts = fontdb::Database::new();
+    let own = FontDefinitions::default();
+    // The first font that knows a letter wins, so the order is that of the window.
+    let mut names = own.families[&FontFamily::Proportional].clone();
+    names.extend(own.families[&FontFamily::Monospace].clone());
+    names.dedup();
+    for font in names.iter().filter_map(|name| own.font_data.get(name)) {
+        fonts.load_font_data(font.font.to_vec());
+    }
+    for (_, data) in ordered(language) {
+        fonts.load_font_data(data.to_vec());
+    }
+    fonts.load_font_data(PI.to_vec());
+    fonts
+}
+
 pub fn apply(ctx: &egui::Context, language: Language) {
     let mut fonts = FontDefinitions::default();
-    let mut order = EXTRA;
-    // Chinese and Japanese draw some shared characters differently: the chosen language wins.
-    order.sort_by_key(|(of, _)| *of != language);
-    for (of, data) in order {
+    for (of, data) in ordered(language) {
         let name = of.code().to_string();
         let mut font = FontData::from_static(data);
         if of == Language::Hindi {

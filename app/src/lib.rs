@@ -21,6 +21,7 @@ pub use adapters::algorithms::chudnovsky_ultra_scale_streaming::{
 
 pub mod calculation;
 pub mod desktop;
+pub mod explore;
 pub use pi::{compute_pi, PiAlgorithm};
 
 // Legacy module for backward compatibility (will be removed later)

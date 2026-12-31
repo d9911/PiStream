@@ -205,7 +205,6 @@ impl App {
             }
             return;
         }
-        ui.label(t.history_lost);
         let title = match way {
             install::Way::WindowsUpdate
             | install::Way::AppImage(_)

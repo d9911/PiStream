@@ -1,5 +1,5 @@
 [before]
-PiStreamTerminal {version} 在你的电脑上计算 π，最多一百万位。
+PiStreamTerminal {version} 在你的电脑上计算 π，最多一千万位。
 
 将会安装
 • 带窗口的程序和控制台版本 pistream-cli

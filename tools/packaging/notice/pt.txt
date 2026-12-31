@@ -1,5 +1,5 @@
 [before]
-PiStreamTerminal {version} calcula até um milhão de casas de π no seu computador.
+PiStreamTerminal {version} calcula até dez milhões de casas de π no seu computador.
 
 O que será instalado
 • o programa com a sua janela e a versão de consola pistream-cli

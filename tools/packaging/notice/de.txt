@@ -1,5 +1,5 @@
 [before]
-PiStreamTerminal {version} berechnet bis zu einer Million Stellen von π auf deinem Computer.
+PiStreamTerminal {version} berechnet bis zu zehn Millionen Stellen von π auf deinem Computer.
 
 Was installiert wird
 • das Programm mit Fenster und die Konsolenversion pistream-cli
