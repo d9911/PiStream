@@ -249,16 +249,14 @@ def main() -> int:
         if (code := in_tools(args.action)) is not None:
             return code
         targets = [target for target in cross.TARGETS if target.system == "windows"]
-        environment, failed = cross.prepare(targets)
+        failed = everything.compile_all(
+            targets,
+            lambda target, programs, crates: print(
+                "Programs:", windows.save_programs(target.label, programs, crates)
+            ),
+        )
         if failed:
             raise ValueError("; ".join(failed.values()))
-        for target in targets:
-            print(
-                "Programs:",
-                windows.save_programs(
-                    target.label, *cross.compile_for(target, environment)
-                ),
-            )
         return 0
     if args.action == "windows-package":
         if sys.platform != "win32":

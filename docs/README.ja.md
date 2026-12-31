@@ -63,7 +63,7 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/path.png" alt="道になった 100 万桁"><br><b>🎨 道になった 100 万桁</b></td>
-<td width="50%" valign="top"><img src="screenshots/history.png" alt="履歴"><br><b>🕘 履歴</b></td>
+<td width="50%" valign="top"><img src="screenshots/history.png" alt="アルゴリズムの競走"><br><b>🕘 アルゴリズムの競走</b></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/ja/settings.png" alt="設定"><br><b>⚙️ 設定</b></td>
@@ -248,7 +248,7 @@ flowchart LR
 - 🥧 ウィンドウで計算できるのは 1000 万桁までです。マチンの公式とチュドノフスキーの直接加算は長い数では遅くなります。上の表をご覧ください。
 - 🧾 4 つのアルゴリズムはすべて、1、5、10、50、100、1,000 桁で MPFR の π と照合しています。
 - 🦾 Windows 用ファイルの選び方：ほとんどのコンピューターは `x86_64`、Snapdragon は `arm64`、古い 32 ビット版 Windows 10 だけが `x86` です。
-- 💾 履歴には最近の計算 12 件が残ります。長い数は保存せず、計算し直します。
+- 💾 履歴には最近の計算 10 件がテキストファイルで残ります。「フォルダーを開く」で表示できます。
 - 🌍 翻訳の間違いを見つけたら：文章は [app/src/desktop/language](../app/src/desktop/language) にあります。
 
 ## 👤 作者とライセンス

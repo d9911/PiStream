@@ -10,14 +10,13 @@ import os
 import shutil
 import subprocess
 import sys
-import time
 import venv
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
 from . import macos_sdk, report
-from .common import CARGO, PACKAGING, WORK, run
+from .common import APP, CARGO, PACKAGING, WORK, run
 from .compile import compile_release
 
 
@@ -49,14 +48,11 @@ PROGRAMS = CROSS / "bin"
 NATIVE = CROSS / "native"
 LOGS = CROSS / "logs"
 TEMPORARY = CROSS / "temporary"
+SDK = CROSS / "MacOSX.sdk"
 REQUIREMENTS = PACKAGING / "cross.txt"
 WINDOWS = os.name == "nt"
 EXE = ".exe" if WINDOWS else ""
 RUSTC = os.environ.get("RUSTC", "rustc")
-
-
-# What is compiled at the moment, for the screen.
-NOW: dict[str, str] = {}
 
 
 def python() -> Path:
@@ -158,69 +154,45 @@ def source_of_gmp(selected: dict[str, str]) -> tuple[Path, str]:
     return Path(crate["manifest_path"]).parent, crate["version"]
 
 
-def native_libraries(targets: list[Target], selected: dict[str, str]) -> dict[str, str]:
-    """Compile GMP, MPFR and MPC where they are missing. Returns the reasons of failures."""
-    crate, version = source_of_gmp(selected)
-    sources = CROSS / f"src-{version}"
-    if " " in str(CROSS):
-        raise ValueError("GMP cannot be built in a path with spaces. Move the project.")
-    # The places where the crate looks for finished libraries.
-    places = {
-        t: NATIVE / version.rpartition(".")[0] / t.rust / version for t in targets
-    }
-    missing = [t for t, place in places.items() if not (place / "mpc.h").is_file()]
-    if not missing:
-        return {}
-    if not sources.is_dir():
+class Natives:
+    """GMP, MPFR and MPC, compiled once for every system and used by all later builds."""
+
+    def __init__(self, targets: list[Target], selected: dict[str, str]) -> None:
+        crate, version = source_of_gmp(selected)
+        self.selected = selected
+        self.sources = CROSS / f"src-{version}"
+        if " " in str(CROSS):
+            raise ValueError(
+                "GMP cannot be built in a path with spaces. Move the project."
+            )
+        # The places where the crate looks for finished libraries.
+        ready = NATIVE / version.rpartition(".")[0]
+        self.places = {target: ready / target.rust / version for target in targets}
+        if not any(map(self.missing, targets)):
+            return
+        LOGS.mkdir(parents=True, exist_ok=True)
+        if self.sources.is_dir():
+            return
         # Relative paths: MSYS2 and the crate can be on different drives.
-        partial = sources.with_suffix(".part")
+        partial = self.sources.with_suffix(".part")
         shutil.rmtree(partial, ignore_errors=True)
         for name in ("gmp", "mpfr", "mpc"):
             folder = next(crate.glob(f"{name}-*-c"))
             shutil.copytree(folder, partial / name)
         fix_for_macos(partial / "gmp/mpn/x86_64/aors_n.asm")
-        partial.rename(sources)
-    LOGS.mkdir(parents=True, exist_ok=True)
-    cores = os.cpu_count() or 2
-    workers = max(1, min(len(missing), cores // 2))
-    report.step(
-        f"Compiling GMP, MPFR and MPC for {len(missing)} systems. "
-        "This is the longest step, and it is done only once"
-    )
-    started = time.monotonic()
-    failed: dict[str, str] = {}
-    ready: list[Target] = []
+        partial.rename(self.sources)
 
-    def status() -> str:
-        return f"{len(ready)} of {len(missing)} ready, now: {', '.join(sorted(NOW.values()))}"
+    def missing(self, target: Target) -> bool:
+        return not (self.places[target] / "mpc.h").is_file()
 
-    with report.Pulse(status), ThreadPoolExecutor(workers) as pool:
-        jobs = {
-            pool.submit(
-                native_library,
-                t,
-                places[t],
-                sources,
-                selected,
-                max(1, cores // workers),
-            ): t
-            for t in missing
-        }
-        for job in as_completed(jobs):
-            target = jobs[job]
-            error = job.exception()
-            NOW.pop(target.rust, None)
-            if error is None:
-                ready.append(target)
-                report.say(
-                    f"   {report.clock(started):>6}  ready: {target.system} {target.label}"
-                )
-            elif isinstance(error, (OSError, subprocess.CalledProcessError)):
-                failed[target.rust] = f"GMP was not built, see {log_of(target)}"
-                report.say(f"   {report.clock(started):>6}  FAILED: {target.rust}")
-            else:
-                raise error
-    return failed
+    def build(
+        self, target: Target, jobs: int, note: Callable[[str, float], None]
+    ) -> None:
+        try:
+            place = self.places[target]
+            native_library(target, place, self.sources, self.selected, jobs, note)
+        except (OSError, subprocess.CalledProcessError) as error:
+            raise ValueError(f"GMP was not built, see {log_of(target)}") from error
 
 
 def log_of(target: Target) -> Path:
@@ -240,7 +212,12 @@ def fix_for_macos(file: Path) -> None:
 
 
 def native_library(
-    target: Target, place: Path, sources: Path, selected: dict[str, str], jobs: int
+    target: Target,
+    place: Path,
+    sources: Path,
+    selected: dict[str, str],
+    jobs: int,
+    note: Callable[[str, float], None],
 ) -> None:
     work = CROSS / f"gmp-{target.rust}"
     shutil.rmtree(work, ignore_errors=True)
@@ -282,20 +259,24 @@ def native_library(
         "mpc.h": sources / "mpc/src/mpc.h",
     }
     with log_of(target).open("wb") as log:
-        for name, options in steps.items():
+        for number, (name, options) in enumerate(steps.items()):
             if name == "mpc":
                 # Both the folder of MPC and the src inside it have to find these as "../ready".
                 for parent in (work, work / "mpc"):
                     (parent / "ready").mkdir(parents=True)
                     for file in list(ready)[:4]:
                         shutil.copyfile(ready[file], parent / "ready" / file)
-            NOW[target.rust] = f"{name.upper()} for {target.system} {target.label}"
             folder = work / name
             folder.mkdir(parents=True, exist_ok=True)
             configure = " ".join(
                 [f"../../{sources.name}/{name}/configure", *common, *options]
             )
-            for command in (["sh", "-c", configure], ["make", f"-j{jobs}"]):
+            # Checking the system takes about as long as compiling: it runs on one core.
+            for half, command in enumerate(
+                (["sh", "-c", configure], ["make", f"-j{jobs}"])
+            ):
+                action = "compiling" if half else "configuring"
+                note(f"{action} {name.upper()}", (number * 2 + half) / 6)
                 log.write(f"\n$ {' '.join(command)}\n".encode())
                 log.flush()
                 run(
@@ -313,22 +294,29 @@ def native_library(
 
 
 def compile_for(
-    target: Target, selected: dict[str, str]
+    target: Target,
+    selected: dict[str, str],
+    jobs: int,
+    watch: Callable[[str, int, int], None],
 ) -> tuple[dict[str, Path], set[str]]:
     """Cargo build for one system. Returns the programs and the names of the packages."""
-    selected = dict(selected)
+    # Cargo locks its folder, so systems that are built at the same time have their own ones.
+    base = Path(selected.get("CARGO_TARGET_DIR", APP / "target"))
+    selected = selected | {
+        "CARGO_TARGET_DIR": str(base / "systems" / target.rust),
+        "CARGO_BUILD_JOBS": str(jobs),
+    }
     if target.system != "macos":
         suffix = f".{GLIBC}" if target.system == "linux" else ""
         builder = [selected["PISTREAM_ZIGBUILD"], "zigbuild"]
         return compile_release(
-            target.rust + suffix, selected, *CROSS_FEATURE, builder=builder
+            target.rust + suffix, selected, *CROSS_FEATURE, builder=builder, watch=watch
         )
-    zig = Path(selected["PISTREAM_ZIG"]).parent
     name = target.rust.replace("-", "_")
     linker = f"CARGO_TARGET_{name.upper()}"
     selected.update(
         {
-            "SDKROOT": str(macos_sdk.write(CROSS / "MacOSX.sdk", zig)),
+            "SDKROOT": str(SDK),
             "MACOSX_DEPLOYMENT_TARGET": "11.0",
             f"CC_{name}": str(PROGRAMS / f"{target.gnu}-gcc{EXE}"),
             f"AR_{name}": str(PROGRAMS / f"{target.gnu}-ar{EXE}"),
@@ -338,17 +326,19 @@ def compile_for(
             "-Clink-arg=-adhoc_codesign -Clink-arg=--error-limit=0",
         }
     )
-    return compile_release(target.rust, selected, *CROSS_FEATURE)
+    return compile_release(target.rust, selected, *CROSS_FEATURE, watch=watch)
 
 
 CROSS_FEATURE = ("--features", "cross")
 
 
-def prepare(targets: list[Target]) -> tuple[dict[str, str], dict[str, str]]:
-    """Everything that the programs need. Returns the environment and the failures of GMP."""
+def prepare(targets: list[Target]) -> tuple[dict[str, str], Natives]:
+    """Everything that is common for all systems."""
     TEMPORARY.mkdir(parents=True, exist_ok=True)
     add_rust_targets(targets)
     report.quiet(CARGO, "fetch", "--locked", status="downloading")
     selected = environment()
     programs(targets)
-    return selected, native_libraries(targets, selected)
+    if any(target.system == "macos" for target in targets):
+        macos_sdk.write(SDK, Path(selected["PISTREAM_ZIG"]).parent)
+    return selected, Natives(targets, selected)

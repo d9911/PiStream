@@ -63,7 +63,7 @@ Das Fenster spricht Englisch, Spanisch, Portugiesisch, Deutsch, Französisch, Ko
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/path.png" alt="Eine Million Stellen als Weg"><br><b>🎨 Eine Million Stellen als Weg</b></td>
-<td width="50%" valign="top"><img src="screenshots/history.png" alt="Verlauf"><br><b>🕘 Verlauf</b></td>
+<td width="50%" valign="top"><img src="screenshots/history.png" alt="Wettlauf der Algorithmen"><br><b>🕘 Wettlauf der Algorithmen</b></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/de/settings.png" alt="Einstellungen"><br><b>⚙️ Einstellungen</b></td>
@@ -248,7 +248,7 @@ flowchart LR
 - 🥧 Das Fenster berechnet bis zu zehn Millionen Stellen. Die Formel von Machin und die direkte Chudnovsky-Reihe sind bei langen Zahlen langsam, siehe Tabelle oben.
 - 🧾 Alle vier Algorithmen werden bei 1, 5, 10, 50, 100 und 1.000 Stellen mit dem π aus MPFR verglichen.
 - 🦾 Welche Windows-Datei: `x86_64` für fast jeden Computer, `arm64` für Snapdragon, `x86` nur für das alte 32-Bit-Windows 10.
-- 💾 Der Verlauf merkt sich die letzten 12 Berechnungen. Lange Zahlen werden nicht gespeichert, das Programm berechnet sie neu.
+- 💾 Der Verlauf bewahrt die letzten 10 Berechnungen als Textdateien auf. Der Knopf „Ordner öffnen“ zeigt sie.
 - 🌍 Fehler in der Übersetzung gefunden? Die Texte liegen in [app/src/desktop/language](../app/src/desktop/language).
 
 ## 👤 Autor und Lizenzen

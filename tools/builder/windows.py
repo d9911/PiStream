@@ -6,7 +6,7 @@ import os
 import shutil
 from pathlib import Path
 
-from . import notice
+from . import notice, report
 from .common import (
     APP,
     BIN,
@@ -17,7 +17,6 @@ from .common import (
     PACKAGING,
     VERSION,
     public_resources,
-    run,
     third_party_licenses,
 )
 
@@ -149,7 +148,7 @@ def windows_package(
     if not compiler:
         raise ValueError("Inno Setup 6.3+ is required")
     installer_name = f"{NAME}-{VERSION}-windows-{label}-setup"
-    run(
+    report.quiet(
         compiler,
         f"/DAppName={NAME}",
         f"/DAppVersion={VERSION}",
@@ -164,5 +163,7 @@ def windows_package(
         f"/DOutputName={installer_name}",
         f"/DIconFile={APP / CONFIG['windows_icon']}",
         PACKAGING / "installer.iss",
+        # The screen belongs to the lines of all systems.
+        watch=lambda _why, _done, _all: None,
     )
     return bundle, [stage / (installer_name + ".exe"), archive, single]

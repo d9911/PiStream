@@ -7,7 +7,7 @@ import os
 import shutil
 import sys
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -154,6 +154,7 @@ def compile_release(
     selected_environment: dict[str, str],
     *options: str,
     builder: list[str] | None = None,
+    watch: Callable[[str, int, int], None] | None = None,
 ) -> tuple[dict[str, Path], set[str]]:
     environment = dict(selected_environment)
     if sys.platform == "darwin":
@@ -170,7 +171,9 @@ def compile_release(
     binaries = [BIN, *CONFIG.get("cli_binaries", [])]
     for binary in binaries:
         args.extend(["--bin", binary])
-    output = report.quiet(*args, environment=environment, status="compiling")
+    output = report.quiet(
+        *args, environment=environment, status="compiling", watch=watch
+    )
     artifacts: dict[str, Path] = {}
     packages: set[str] = set()
     for line in output.splitlines():
@@ -179,9 +182,7 @@ def compile_release(
         except ValueError:
             continue
         if message.get("reason") == "compiler-message":
-            print(
-                message.get("message", {}).get("rendered", ""), file=sys.stderr, end=""
-            )
+            report.log(message.get("message", {}).get("rendered", ""))
         if message.get("reason") == "compiler-artifact":
             packages.add(message["package_id"])
             if message.get("executable") and message["target"]["name"] in binaries:
